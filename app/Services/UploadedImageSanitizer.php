@@ -17,8 +17,18 @@ use Illuminate\Support\Facades\Storage;
  */
 class UploadedImageSanitizer
 {
+    /**
+     * Only signatures long enough to be (practically) impossible to occur by
+     * chance in compressed pixel data. The list used to include '<%', '<?=' and
+     * '#!/': two- and three-byte sequences that DO occur by chance in real
+     * JPEG/PNG data (a 50 KB PNG already contained '<%'), so ordinary photos
+     * were refused with "failed a content safety check" and the bigger the
+     * photo the likelier it was. Payloads hidden in an image are removed by the
+     * GD re-encode in sanitize(), which is the real defence; this scan is the
+     * cheap early rejection of the obvious ones.
+     */
     private const SUSPICIOUS_SIGNATURES = [
-        '<?php', '<?=', '<%', '<script', 'eval(', 'base64_decode(', '#!/',
+        '<?php', '<script', 'eval(', 'base64_decode(',
     ];
 
     /**

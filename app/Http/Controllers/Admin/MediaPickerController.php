@@ -3,59 +3,49 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\BlogPost;
-use App\Models\Manufacturer;
 use App\Models\MediaFile;
-use App\Models\Page;
-use App\Models\SeoMeta;
-use App\Services\ImageOptimizationService;
-use App\Services\UploadedImageSanitizer;
+use App\Models\MediaFolder;
+use App\Services\MediaUploadService;
+use App\Services\MediaUsageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 class MediaPickerController extends Controller
 {
-    public function upload(Request $request, UploadedImageSanitizer $sanitizer, ImageOptimizationService $optimizer): JsonResponse
+    /**
+     * Upload into the media library. Defaults to images only (the CMS section
+     * builder and featured-image pickers expect an image); a caller that can
+     * take other files passes kinds[]=document etc. All checks live in
+     * MediaUploadService, shared with the Media Library page.
+     */
+    public function upload(Request $request, MediaUploadService $uploads): JsonResponse
     {
         $validator = Validator::make($request->all(), [
-            'file' => 'required|image|mimes:jpeg,png,gif,webp|max:5120',
+            'file' => 'required|file',
             'alt_text' => 'nullable|string|max:255',
+            'folder_id' => 'nullable|integer|exists:media_folders,id',
+            'kinds' => 'nullable|array',
+            'kinds.*' => 'string|in:'.implode(',', array_keys((array) config('media.kinds'))),
         ]);
 
         if ($validator->fails()) {
             return response()->json(['success' => false, 'errors' => $validator->errors()], 422);
         }
 
-        $file = $request->file('file');
-
         try {
-            $sanitizer->assertSafe($file);
+            $media = $uploads->store(
+                $request->file('file'),
+                $request->filled('folder_id') ? (int) $request->input('folder_id') : null,
+                $request->input('alt_text'),
+                Auth::guard('admin')->id(),
+                $request->input('kinds', ['image']),
+            );
         } catch (\InvalidArgumentException $e) {
             return response()->json(['success' => false, 'errors' => ['file' => [$e->getMessage()]]], 422);
         }
-
-        $path = $file->store('media/'.now()->format('Y/m'), 'public');
-        $sanitizer->sanitize('public', $path, $file->getMimeType());
-        $optimized = $optimizer->optimize('public', $path, $file->getMimeType());
-
-        $media = MediaFile::create([
-            'uploaded_by' => Auth::guard('admin')->id(),
-            'file_name' => $file->getClientOriginalName(),
-            'file_path' => $optimized['path'],
-            // Storage::url() alone resolves against config('filesystems.default')
-            // (currently 'local', a private disk with no url mapping — see
-            // MediaFile::getFileUrlAttribute()), NOT the 'public' disk this file
-            // was just stored to two lines up. Explicit disk keeps the stored
-            // value correct regardless of what the default disk is set to.
-            'file_url' => Storage::disk('public')->url($optimized['path']),
-            'mime_type' => $optimized['mime'],
-            'size' => $optimized['size'] ?? $file->getSize(),
-            'alt_text' => $request->input('alt_text'),
-        ]);
 
         return response()->json([
             'success' => true,
@@ -66,6 +56,14 @@ class MediaPickerController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = MediaFile::query();
+
+        if ($request->filled('folder_id')) {
+            $query->where('folder_id', (int) $request->input('folder_id'));
+        }
+
+        if ($request->filled('kind')) {
+            $query->where('kind', (string) $request->input('kind'));
+        }
 
         if ($search = $request->input('search')) {
             $search = Str::limit($search, 100);
@@ -85,6 +83,65 @@ class MediaPickerController extends Controller
         ]);
     }
 
+    /**
+     * Data for the Media Picker modal (form fields): the folder tree, the
+     * breadcrumb of the open folder and one page of files. Inside a folder it
+     * lists that folder's own files; a search looks through it and its
+     * subfolders; with no folder open it lists everything.
+     */
+    public function browse(Request $request): JsonResponse
+    {
+        $kinds = array_values(array_intersect((array) $request->input('kinds', []), array_keys((array) config('media.kinds'))));
+        $current = $request->filled('folder') ? MediaFolder::find((int) $request->input('folder')) : null;
+        $term = trim((string) $request->input('q', ''));
+        $perPage = 36;
+
+        $query = MediaFile::query()->orderByDesc('created_at')->orderByDesc('id');
+
+        if ($kinds !== []) {
+            $query->whereIn('kind', $kinds);
+        }
+
+        if ($term !== '') {
+            $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], Str::limit($term, 100, '')).'%';
+            $query->where(fn ($q) => $q->where('file_name', 'like', $like)
+                ->orWhere('title', 'like', $like)
+                ->orWhere('alt_text', 'like', $like));
+
+            if ($current) {
+                $query->whereIn('folder_id', $current->descendantIds());
+            }
+        } elseif ($current) {
+            $query->where('folder_id', $current->id);
+        }
+
+        $total = (clone $query)->count();
+        $lastPage = max(1, (int) ceil($total / $perPage));
+        $page = min(max(1, (int) $request->input('page', 1)), $lastPage);
+
+        return response()->json([
+            'success' => true,
+            'folders' => MediaFolder::flatTree(),
+            'folder' => $current ? ['id' => $current->id, 'name' => $current->name] : null,
+            'crumbs' => $current ? array_map(fn ($f) => ['id' => $f->id, 'name' => $f->name], $current->ancestry()) : [],
+            'files' => $query->forPage($page, $perPage)->get()->map(fn (MediaFile $m) => [
+                'id' => $m->id,
+                'name' => $m->title ?: $m->file_name,
+                'url' => $m->file_url,
+                'path' => $m->file_path,
+                'kind' => $m->kind,
+                'mime' => $m->mime_type,
+                'size' => (int) $m->size,
+                'alt' => $m->alt_text,
+                'width' => $m->width,
+                'height' => $m->height,
+            ])->values(),
+            'page' => $page,
+            'last_page' => $lastPage,
+            'total' => $total,
+        ]);
+    }
+
     public function destroy(MediaFile $media): JsonResponse
     {
         $admin = Auth::guard('admin')->user();
@@ -92,32 +149,14 @@ class MediaPickerController extends Controller
             return response()->json(['success' => false, 'message' => 'Unauthorized.'], 403);
         }
 
-        // Every FK referencing media_files.id is nullOnDelete() — deleting
-        // used-elsewhere media silently blanked out a Page/BlogPost's
-        // featured image, a Manufacturer's logo, or a SeoMeta's OG image,
-        // with no warning that anything else was depending on this file.
-        $usages = [
-            'page featured image' => Page::where('featured_image_id', $media->id)->count(),
-            'blog post featured image' => BlogPost::where('featured_image_id', $media->id)->count(),
-            'manufacturer logo' => Manufacturer::where('logo_id', $media->id)->count(),
-            'SEO OG image' => SeoMeta::where('og_image_id', $media->id)->count(),
-        ];
-        $usages = array_filter($usages);
-
-        if ($usages !== []) {
-            $summary = collect($usages)->map(fn ($count, $label) => "{$count} {$label}(s)")->implode(', ');
-
-            return response()->json([
-                'success' => false,
-                'message' => "This file is still in use: {$summary}. Remove it from those places first.",
-            ], 422);
+        // Every FK referencing media_files.id is nullOnDelete(), so deleting a
+        // file that is still used blanks a featured image / logo / OG image
+        // without warning. MediaUsageService lists every place that uses it.
+        try {
+            app(MediaUsageService::class)->delete($media);
+        } catch (\RuntimeException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
-
-        if ($media->file_path) {
-            Storage::disk('public')->delete($media->file_path);
-        }
-
-        $media->delete();
 
         return response()->json(['success' => true]);
     }

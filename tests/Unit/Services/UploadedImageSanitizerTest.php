@@ -57,6 +57,17 @@ class UploadedImageSanitizerTest extends TestCase
     }
 
     #[Test]
+    public function it_does_not_refuse_an_image_just_because_its_bytes_contain_a_short_byte_pair(): void
+    {
+        // '<%' and '#!/' turn up by chance in compressed pixel data; a real photo must not be refused for that.
+        $file = $this->realJpeg();
+        file_put_contents($file->getRealPath(), file_get_contents($file->getRealPath()).'<% #!/ <?=');
+
+        $this->sanitizer->assertSafe($file);
+        $this->addToAssertionCount(1); // no exception thrown
+    }
+
+    #[Test]
     public function sanitize_strips_a_trailing_payload_from_a_jpeg(): void
     {
         Storage::disk('local')->put('test/dirty.jpg', file_get_contents($this->realJpeg()->getRealPath()).'TRAILING-PAYLOAD-MARKER');

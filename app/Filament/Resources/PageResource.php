@@ -76,11 +76,9 @@ class PageResource extends Resource
                                             ->required()
                                             ->maxLength(200)
                                             ->unique(ignoreRecord: true),
-                                        Forms\Components\Select::make('featured_image_id')
+                                        \App\Filament\Forms\Components\MediaPicker::make('featured_image_id')
                                             ->label(__('admin.featured_image'))
-                                            ->relationship('featuredImage', 'file_name')
-                                            ->searchable()
-                                            ->nullable()
+                                            ->folder('pages')
                                             ->helperText('Optional image displayed at the top of the page.'),
                                     ])->columns(2),
 
@@ -97,6 +95,7 @@ class PageResource extends Resource
                                             'content' => [
                                                 'label' => 'Content Body',
                                                 'type' => 'richeditor',
+                                                'mediaFolder' => 'pages',
                                             ],
                                         ], slugSyncTarget: 'slug', slugSyncMode: 'create-only'),
                                     ]),
@@ -152,11 +151,9 @@ class PageResource extends Resource
                                             ->rows(2)
                                             ->nullable()
                                             ->helperText('Falls back to the meta description above when empty.'),
-                                        Forms\Components\Select::make('og_image_id')
+                                        \App\Filament\Forms\Components\MediaPicker::make('og_image_id')
                                             ->label(__('admin.open_graph_image'))
-                                            ->relationship('ogImage', 'file_name')
-                                            ->searchable()
-                                            ->nullable()
+                                            ->folder('seo')
                                             ->helperText('Falls back to the site-wide default OG image when empty.'),
                                         Forms\Components\Select::make('robots')
                                             ->label(__('admin.robots_directive'))

@@ -916,14 +916,11 @@ class SeoControlCenter extends SettingsPage
                 Section::make('Open Graph Defaults')
                     ->description('Default meta shares rendered across social feeds (Facebook, LinkedIn, Discord). Site name is taken automatically from General Settings.')
                     ->schema([
-                        Forms\Components\FileUpload::make('default_og_image')
+                        \App\Filament\Forms\Components\MediaPicker::make('default_og_image')
                             ->label('Default OG Fallback Image')
-                            ->image()
-                            ->disk('public')
-                            ->directory('og-images')
-                            ->maxSize(1024)
-                            ->helperText('Image shown when sharing links lacking specific graphics (max size 1MB)')
-                            ->visibility('public'),
+                            ->folder('seo')
+                            ->storesPath()
+                            ->helperText('Image shown when sharing links lacking specific graphics. 1200×630 px works best.'),
 
                         Forms\Components\TextInput::make('twitter_handle')
                             ->label('Company Twitter Handle')

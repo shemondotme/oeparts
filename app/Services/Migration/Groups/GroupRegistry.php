@@ -193,7 +193,7 @@ final class GroupRegistry
 
             new Group(GroupKey::CatalogFiles, true, [], files: $roots('public:product-images'), requires: [GroupKey::Catalog]),
 
-            new Group(GroupKey::Media, true, ['media_files'], files: $roots('public:media')),
+            new Group(GroupKey::Media, true, ['media_folders', 'media_files'], files: $roots('public:media')),
 
             new Group(GroupKey::Content, true, [
                 'pages', 'sections', 'section_versions', 'menus', 'menu_items', 'redirects', 'content_revisions',

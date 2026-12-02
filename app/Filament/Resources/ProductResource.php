@@ -306,13 +306,10 @@ class ProductResource extends Resource
                                             ->maxLength(500)
                                             ->rows(3)
                                             ->columnSpanFull(),
-                                        Forms\Components\Select::make('og_image_id')
+                                        \App\Filament\Forms\Components\MediaPicker::make('og_image_id')
                                             ->label(__('admin.social_share_image'))
                                             ->helperText('Recommended size: 1200×630 px. This image appears when the product is shared on social platforms.')
-                                            ->relationship('ogImage', 'file_name')
-                                            ->searchable()
-                                            ->preload()
-                                            ->nullable()
+                                            ->folder('seo')
                                             ->columnSpanFull(),
                                     ]),
                             ]),

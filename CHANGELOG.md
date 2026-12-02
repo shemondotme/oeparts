@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented here.
 
+## Unreleased
+
+#### Added — admin (Media Library)
+- **One Media Library for every module, with nested folders.** Content > Media Library replaces the flat "Media Files" list. Files are organised in folders that can be nested up to 6 levels deep (create, rename, move, delete an empty folder; drag a folder or a file onto another folder). A fresh install and every update start with the module folders Products, Blog, Pages, Brands, Branding (logo & favicon), SEO & Social, Documents, Videos and Unsorted; the built-in folders cannot be moved or deleted, but can be renamed. Existing files are sorted into them by where they are used (a brand's logo into Brands, a blog post's featured image into Blog, a page's into Pages, a share image into SEO & Social, everything else into Unsorted). Folders are virtual: the file stays where it is on disk, so moving a file between folders never changes its address and cannot break a page, an image link or a search listing.
+- **Not only images any more.** The library takes PDF, Word, Excel, CSV, text, ZIP and MP4 files besides JPEG, PNG, GIF and WebP. Limits: 5 MB for an image (it is still re-encoded and optimised as before), 50 MB for a document or archive, 500 MB for a video; they can be changed with `OE_MEDIA_MAX_IMAGE_KB`, `OE_MEDIA_MAX_DOCUMENT_KB` and `OE_MEDIA_MAX_VIDEO_KB`. Every file is checked by its extension, its real content type and its first bytes (a "PDF" that is not a PDF, `shell.php.jpg` and scripts, HTML, SVG and executables are refused).
+- **Drag-and-drop upload that handles large files.** Drop files anywhere on the library (or onto a folder) or press Upload. A file is sent in 8 MB pieces, each retried up to three times, so a 500 MB video no longer has to fit in one request, and a dropped connection only costs one piece. Abandoned uploads are cleaned up after 24 hours. The server limits (1 GB in nginx and PHP-FPM) already allowed this.
+- **Search, filter, bulk actions and a detail panel.** Search by name, title or alt text (inside a folder it also looks in its subfolders), filter by type, sort, switch between grid and list, select several files to move or delete them. The detail panel edits the name, title, alt text and caption, shows the address, size, dimensions and **where the file is used**, and moves the file to another folder. A file that is still a page's or post's featured image, a brand logo or a share image is kept when you delete it, with a message that says where it is used.
+- **Pick from the library in every form.** The featured image of pages and blog posts, a brand's logo, the share (Open Graph) image of pages, posts, brands, models and products, and the site logo, favicon and default share image in Settings now use a picker that opens the library (in the module's own folder), lets you upload on the spot and selects the file you just uploaded. What is stored is unchanged (the media id, or for the three settings the file's path), so nothing on the storefront changes.
+- **Insert images from the library into page and blog text.** The text editor of pages and blog posts has an "Insert from media library" button, and images added with the editor's own attach button are stored through the library (same safety checks and optimisation, filed under Blog or Pages). Inserted images use the site-relative address, so they survive a change of domain.
+
+#### Fixed — admin
+- **Saving a media file's caption failed.** The edit form had a Caption field, but the database never had the column. The column is added.
+- **Deleting a media file that was in use was only checked in one place.** The check (page, post, brand, share image) now lives in one service used by the library, the picker and the bulk delete.
+
+#### Changed — admin
+- **Site export and import carry the folders.** The media group now includes the folder table, so an exported site keeps its folder structure.
+- **Media permissions.** "view media" opens the library, "upload media" allows uploading, editing details and managing folders, "delete media" allows deleting files and empty folders.
+
 ## 2.3.9 — 2026-11-26
 
 #### Fixed — storefront (mobile)

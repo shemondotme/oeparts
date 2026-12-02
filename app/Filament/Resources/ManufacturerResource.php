@@ -155,11 +155,9 @@ class ManufacturerResource extends Resource
                                             ->rows(2)
                                             ->nullable()
                                             ->helperText('The description shown when the page is shared. Empty = an automatic one.'),
-                                        Forms\Components\Select::make('og_image_id')
+                                        \App\Filament\Forms\Components\MediaPicker::make('og_image_id')
                                             ->label(__('admin.open_graph_image'))
-                                            ->relationship('ogImage', 'file_name')
-                                            ->searchable()
-                                            ->nullable()
+                                            ->folder('seo')
                                             ->helperText('The image shown when the page is shared. Empty = the brand logo (or the site-wide default).'),
                                         Forms\Components\Select::make('robots')
                                             ->label(__('admin.robots_directive'))
@@ -186,13 +184,10 @@ class ManufacturerResource extends Resource
                                     ->icon('heroicon-o-cog-6-tooth')
                                     ->description('Logo, country, OEM verification, and display settings.')
                                     ->schema([
-                                        Forms\Components\Select::make('logo_id')
+                                        \App\Filament\Forms\Components\MediaPicker::make('logo_id')
                                             ->label(__('admin.brand_logo'))
-                                            ->relationship('logo', 'file_name')
-                                            ->searchable()
-                                            ->preload()
-                                            ->nullable()
-                                            ->helperText('Select a media file to use as the manufacturer logo.'),
+                                            ->folder('brands')
+                                            ->helperText('Choose or upload the manufacturer logo from the media library.'),
                                         Forms\Components\Select::make('country_code')
                                             ->label(__('admin.country_of_origin'))
                                             ->options(config('countries', []))

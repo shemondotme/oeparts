@@ -105,11 +105,9 @@ class BlogPostResource extends Resource
                                                 'slug' => $data['slug'],
                                             ])->id)
                                             ->helperText('Add tags for content discovery and SEO — create new ones inline with the + button.'),
-                                        Forms\Components\Select::make('featured_image_id')
+                                        \App\Filament\Forms\Components\MediaPicker::make('featured_image_id')
                                             ->label(__('admin.featured_image'))
-                                            ->relationship('featuredImage', 'file_name')
-                                            ->searchable()
-                                            ->nullable()
+                                            ->folder('blog')
                                             ->helperText('Thumbnail image shown in blog listings and social sharing.'),
                                     ])->columns(2),
 
@@ -135,6 +133,7 @@ class BlogPostResource extends Resource
                                             'content' => [
                                                 'label' => 'Content Body',
                                                 'type' => 'richeditor',
+                                                'mediaFolder' => 'blog',
                                             ],
                                         ], slugSyncTarget: 'slug', slugSyncMode: 'create-only'),
                                     ]),
@@ -182,11 +181,9 @@ class BlogPostResource extends Resource
                                             ->rows(2)
                                             ->nullable()
                                             ->helperText('Falls back to the meta description above when empty.'),
-                                        Forms\Components\Select::make('og_image_id')
+                                        \App\Filament\Forms\Components\MediaPicker::make('og_image_id')
                                             ->label(__('admin.open_graph_image'))
-                                            ->relationship('ogImage', 'file_name')
-                                            ->searchable()
-                                            ->nullable()
+                                            ->folder('seo')
                                             ->helperText('Falls back to the site-wide default OG image when empty.'),
                                         Forms\Components\Select::make('robots')
                                             ->label(__('admin.robots_directive'))

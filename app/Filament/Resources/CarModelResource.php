@@ -164,11 +164,9 @@ class CarModelResource extends Resource
                                             ->rows(2)
                                             ->nullable()
                                             ->helperText('The description shown when the page is shared. Empty = an automatic one.'),
-                                        Forms\Components\Select::make('og_image_id')
+                                        \App\Filament\Forms\Components\MediaPicker::make('og_image_id')
                                             ->label(__('admin.open_graph_image'))
-                                            ->relationship('ogImage', 'file_name')
-                                            ->searchable()
-                                            ->nullable()
+                                            ->folder('seo')
                                             ->helperText('The image shown when the page is shared. Empty = the brand logo (or the site-wide default).'),
                                         Forms\Components\Select::make('robots')
                                             ->label(__('admin.robots_directive'))

@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\CmsSectionController;
 use App\Http\Controllers\Admin\CustomInvoiceController;
 use App\Http\Controllers\Admin\EditorController;
 use App\Http\Controllers\Admin\InvoiceController;
+use App\Http\Controllers\Admin\MediaChunkUploadController;
 use App\Http\Controllers\Admin\MediaPickerController;
 use App\Http\Controllers\Admin\MigrationPackageDownloadController;
 use App\Http\Controllers\Admin\RefundImageController;
@@ -483,6 +484,14 @@ Route::prefix('admin')->name('admin.')->middleware(['web'])->group(function () {
         Route::post('/preview-html', [EditorController::class, 'previewHtml'])
             ->name('preview-html');
     });
+
+    // ── Media Library chunked upload (large files) ──────────────────────
+    Route::post('/media/upload-chunk', [MediaChunkUploadController::class, 'store'])
+        ->middleware('auth.admin')
+        ->name('media.upload-chunk');
+    Route::get('/media/browse', [MediaPickerController::class, 'browse'])
+        ->middleware('auth.admin')
+        ->name('media.browse');
 
     // ── CMS Sections & Media Picker (Features 3–5) ──────────────────────
     Route::prefix('cms')->name('cms.')->middleware('auth.admin')->group(function () {

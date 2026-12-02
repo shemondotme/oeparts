@@ -14,14 +14,38 @@ class MediaFile extends Model
     const UPDATED_AT = null;
 
     protected $fillable = [
-        'uploaded_by', 'file_name', 'file_path',
-        'file_url', 'mime_type', 'size', 'alt_text',
-        'caption', 'type',
+        'uploaded_by', 'folder_id', 'file_name', 'title', 'file_path',
+        'file_url', 'mime_type', 'kind', 'size', 'width', 'height',
+        'alt_text', 'caption',
     ];
 
     public function uploader(): BelongsTo
     {
         return $this->belongsTo(Admin::class, 'uploaded_by');
+    }
+
+    public function folder(): BelongsTo
+    {
+        return $this->belongsTo(MediaFolder::class, 'folder_id');
+    }
+
+    /** image | video | audio | document | archive, from the detected MIME type. */
+    public static function kindForMime(?string $mime): string
+    {
+        $mime = (string) $mime;
+
+        return match (true) {
+            str_starts_with($mime, 'image/') => 'image',
+            str_starts_with($mime, 'video/') => 'video',
+            str_starts_with($mime, 'audio/') => 'audio',
+            in_array($mime, ['application/zip', 'application/x-zip-compressed'], true) => 'archive',
+            default => 'document',
+        };
+    }
+
+    public function isImage(): bool
+    {
+        return $this->kind === 'image' || str_starts_with((string) $this->mime_type, 'image/');
     }
 
     /**

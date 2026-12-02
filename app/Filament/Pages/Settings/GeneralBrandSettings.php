@@ -11,7 +11,7 @@ use App\Services\SettingsService;
 use App\Support\EncryptedSettingValue;
 use Database\Seeders\SettingsSeeder;
 use Filament\Forms;
-use Filament\Forms\Components\FileUpload;
+use App\Filament\Forms\Components\MediaPicker;
 use Filament\Forms\Components\Placeholder;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
@@ -70,22 +70,18 @@ class GeneralBrandSettings extends SettingsPage
                 Section::make('Site Identity & Branding')
                     ->description('Upload branding assets and configure primary public identity details.')
                     ->schema([
-                        FileUpload::make('logo_id')
+                        MediaPicker::make('logo_id')
                             ->label('Site Logo')
                             ->helperText('Used in structured data (Organization JSON-LD) shown to search engines. The storefront navbar itself uses a coded brand mark, not this upload.')
-                            ->disk('public')
-                            ->directory('branding')
-                            ->image()
-                            ->maxSize(2048)
+                            ->folder('branding')
+                            ->storesPath()
                             ->columnSpanFull(),
 
-                        FileUpload::make('favicon_id')
+                        MediaPicker::make('favicon_id')
                             ->label('Favicon')
                             ->helperText('Overrides the browser tab icon site-wide when set. Leave empty to keep the coded Industrial Blueprint mark.')
-                            ->disk('public')
-                            ->directory('branding')
-                            ->image()
-                            ->maxSize(512)
+                            ->folder('branding')
+                            ->storesPath()
                             ->columnSpanFull(),
 
                         Forms\Components\TextInput::make('site_name')

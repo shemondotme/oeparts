@@ -31,7 +31,7 @@ class TargetRegistry
         'users', 'admins', 'products', 'product_images', 'manufacturers', 'car_models',
         'coupons', 'coupon_usages', 'carts', 'cart_items', 'settings', 'migrations',
         'roles', 'permissions', 'model_has_roles', 'model_has_permissions', 'role_has_permissions',
-        'languages', 'language_strings', 'pages', 'blog_posts', 'media_files',
+        'languages', 'language_strings', 'pages', 'blog_posts', 'media_files', 'media_folders',
         'contact_messages', 'part_inquiries', 'newsletter_subscribers',
     ];
 
