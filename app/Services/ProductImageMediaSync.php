@@ -18,7 +18,6 @@ use Illuminate\Support\Str;
 class ProductImageMediaSync
 {
     private const DIRECTORY = 'product-images';
-
     /** Registers the picture in the library; returns null when there is nothing to register. */
     public function sync(ProductImage $image): ?MediaFile
     {

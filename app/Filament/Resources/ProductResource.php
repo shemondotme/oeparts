@@ -13,7 +13,6 @@ use App\Models\Condition;
 use App\Models\Manufacturer;
 use App\Models\Product;
 use App\Services\OemNormalizerService;
-use App\Services\ProductImageMediaSync;
 use App\Services\RemoteImageDownloadService;
 use App\Support\NavBadge;
 use Filament\Actions;
@@ -152,7 +151,6 @@ class ProductResource extends Resource
                                                     ->storesPath()
                                                     ->required()
                                                     ->columnSpan(1)
-                                                    ->dehydrateStateUsing(fn (?string $state): ?string => app(ProductImageMediaSync::class)->adopt($state))
                                                     ->helperText('Upload or choose from the Media Library (max 5 MB). A thumbnail and medium-size version are generated automatically. A picture chosen from another folder is copied into the product gallery.'),
                                                 Forms\Components\Toggle::make('is_featured')
                                                     ->label('Featured (main product image)')

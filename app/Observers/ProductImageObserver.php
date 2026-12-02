@@ -9,6 +9,24 @@ use Illuminate\Support\Facades\Log;
 
 class ProductImageObserver
 {
+    /**
+     * A picture picked from another library folder is copied into product-images/
+     * when the row is actually saved (not while the form is being edited, which
+     * would leave a stray copy for every pick). Catalog export expects that directory.
+     */
+    public function saving(ProductImage $image): void
+    {
+        if (! $image->isDirty('path')) {
+            return;
+        }
+
+        try {
+            $image->path = app(ProductImageMediaSync::class)->adopt($image->path);
+        } catch (\Throwable $e) {
+            Log::warning('ProductImageObserver: could not copy the picture into product-images/: '.$e->getMessage());
+        }
+    }
+
     public function created(ProductImage $image): void
     {
         $this->enforceSingleFeatured($image);

@@ -163,6 +163,23 @@ class ProductImageLibraryTest extends TestCase
     }
 
     #[Test]
+    public function saving_a_product_image_from_another_folder_copies_it_once_at_save_time(): void
+    {
+        Storage::disk('public')->put('media/2026/12/pick.png', $this->png());
+        $product = Product::factory()->create();
+
+        $image = new ProductImage(['product_id' => $product->id, 'path' => 'media/2026/12/pick.png']);
+        $this->assertCount(0, Storage::disk('public')->allFiles('product-images')); // nothing copied by merely building it
+
+        $image->save();
+        $image->save(); // an unchanged re-save must not copy again
+
+        $this->assertStringStartsWith('product-images/', $image->fresh()->path);
+        $this->assertCount(1, array_filter(Storage::disk('public')->allFiles('product-images'), fn ($f) => ! str_contains($f, '-thumb') && ! str_contains($f, '-medium')));
+        Storage::disk('public')->assertExists('media/2026/12/pick.png');
+    }
+
+    #[Test]
     public function the_backfill_command_registers_existing_pictures_and_is_repeatable(): void
     {
         Storage::disk('public')->put('product-images/old.png', $this->png());
