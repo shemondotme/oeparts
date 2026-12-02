@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Jobs\ProcessProductImage;
 use App\Models\ProductImage;
+use App\Services\ProductImageMediaSync;
 use Illuminate\Support\Facades\Log;
 
 class ProductImageObserver
@@ -12,12 +13,27 @@ class ProductImageObserver
     {
         $this->enforceSingleFeatured($image);
         $this->dispatchProcessing($image);
+        $this->registerInLibrary($image);
     }
 
     public function updated(ProductImage $image): void
     {
         if ($image->wasChanged('is_featured')) {
             $this->enforceSingleFeatured($image);
+        }
+
+        if ($image->wasChanged('path')) {
+            $this->registerInLibrary($image);
+        }
+    }
+
+    /** Shows the picture in Media Library > Products; must never break the save. */
+    private function registerInLibrary(ProductImage $image): void
+    {
+        try {
+            app(ProductImageMediaSync::class)->sync($image);
+        } catch (\Throwable $e) {
+            Log::warning("ProductImageObserver: could not register image #{$image->id} in the media library: ".$e->getMessage());
         }
     }
 

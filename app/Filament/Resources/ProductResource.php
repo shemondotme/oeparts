@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Forms\Components\MediaPicker;
 use App\Filament\Pages\Catalog\ProductImport;
 use App\Filament\Resources\ProductResource\Pages;
 use App\Filament\Resources\ProductResource\RelationManagers;
@@ -12,6 +13,7 @@ use App\Models\Condition;
 use App\Models\Manufacturer;
 use App\Models\Product;
 use App\Services\OemNormalizerService;
+use App\Services\ProductImageMediaSync;
 use App\Services\RemoteImageDownloadService;
 use App\Support\NavBadge;
 use Filament\Actions;
@@ -144,15 +146,14 @@ class ProductResource extends Resource
                                             ->label('')
                                             ->relationship('images')
                                             ->schema([
-                                                Forms\Components\FileUpload::make('path')
+                                                MediaPicker::make('path')
                                                     ->label('Image')
-                                                    ->image()
-                                                    ->disk('public')
-                                                    ->directory('product-images')
-                                                    ->maxSize(4096)
+                                                    ->folder('products')
+                                                    ->storesPath()
                                                     ->required()
                                                     ->columnSpan(1)
-                                                    ->helperText('Max 4MB. A thumbnail and medium-size version are generated automatically.'),
+                                                    ->dehydrateStateUsing(fn (?string $state): ?string => app(ProductImageMediaSync::class)->adopt($state))
+                                                    ->helperText('Upload or choose from the Media Library (max 5 MB). A thumbnail and medium-size version are generated automatically. A picture chosen from another folder is copied into the product gallery.'),
                                                 Forms\Components\Toggle::make('is_featured')
                                                     ->label('Featured (main product image)')
                                                     ->helperText('Only one image per product can be featured — setting this un-sets any other featured image.')

@@ -76,8 +76,12 @@ return [
 
     // Folders created on install/update. `key` is how code finds a folder even
     // after an admin renames it; folders with a key cannot be deleted.
+    // `directory` (optional) is where files uploaded into that folder (or any
+    // folder below it) are stored on the disk, instead of media/YYYY/MM. Product
+    // pictures stay under product-images/ because the catalog export, the
+    // product_pictures logical reference and the storefront all expect them there.
     'system_folders' => [
-        ['key' => 'products', 'name' => 'Products'],
+        ['key' => 'products', 'name' => 'Products', 'directory' => 'product-images'],
         ['key' => 'blog', 'name' => 'Blog'],
         ['key' => 'pages', 'name' => 'Pages'],
         ['key' => 'brands', 'name' => 'Brands'],

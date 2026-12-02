@@ -128,6 +128,29 @@ class MediaFolder extends Model
         return $chain;
     }
 
+    /**
+     * Disk directory for files uploaded into this folder when a system folder
+     * above it (or it) pins one in config/media.php, else null (= media/YYYY/MM).
+     */
+    public function storageDirectory(): ?string
+    {
+        $configured = collect((array) config('media.system_folders', []))
+            ->filter(fn (array $folder) => ! empty($folder['directory']))
+            ->pluck('directory', 'key');
+
+        if ($configured->isEmpty()) {
+            return null;
+        }
+
+        foreach (array_reverse($this->ancestry()) as $folder) {
+            if ($folder->system_key !== null && $configured->has($folder->system_key)) {
+                return trim((string) $configured->get($folder->system_key), '/');
+            }
+        }
+
+        return null;
+    }
+
     /** 1 for a top-level folder. */
     public function depth(): int
     {

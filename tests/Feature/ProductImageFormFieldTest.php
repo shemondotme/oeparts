@@ -129,6 +129,35 @@ class ProductImageFormFieldTest extends TestCase
     }
 
     #[Test]
+    public function a_picture_chosen_from_the_library_is_copied_into_product_images_and_listed_under_products(): void
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'pi');
+        imagepng(imagecreatetruecolor(12, 12), $tmp);
+        Storage::disk('public')->put('media/2026/12/chosen.png', (string) file_get_contents($tmp));
+        @unlink($tmp);
+
+        Livewire::test(CreateProduct::class)
+            ->fillForm([
+                'oem_number' => '06L906036L',
+                'manufacturer_id' => $this->manufacturer()->id,
+                'name' => ['en' => 'Brake Pad Front'],
+                'condition_id' => $this->condition()->id,
+                'price' => '100.00',
+                'moq' => 1,
+                'is_active' => true,
+                'images' => [['path' => 'media/2026/12/chosen.png', 'is_featured' => true]],
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $image = Product::where('oem_number', '06L906036L')->firstOrFail()->images()->firstOrFail();
+        $this->assertStringStartsWith('product-images/', $image->path);
+        Storage::disk('public')->assertExists($image->path);
+        Storage::disk('public')->assertExists('media/2026/12/chosen.png');
+        $this->assertDatabaseHas('media_files', ['file_path' => $image->path, 'kind' => 'image']);
+    }
+
+    #[Test]
     public function the_edit_page_loads_successfully_for_a_product_that_already_has_an_image(): void
     {
         $product = $this->product();

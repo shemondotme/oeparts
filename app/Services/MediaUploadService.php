@@ -43,7 +43,10 @@ class MediaUploadService
 
         $disk = (string) config('media.disk', 'public');
         $extension = $this->extensionFor($file);
-        $directory = trim((string) config('media.directory', 'media'), '/').'/'.now()->format('Y/m');
+        $resolvedFolderId = $this->resolveFolderId($folderId, $kind);
+        $base = ($resolvedFolderId ? MediaFolder::find($resolvedFolderId)?->storageDirectory() : null)
+            ?? trim((string) config('media.directory', 'media'), '/');
+        $directory = $base.'/'.now()->format('Y/m');
         $mime = $file->getMimeType() ?: 'application/octet-stream';
 
         $path = $file->storeAs($directory, Str::random(40).'.'.$extension, $disk);
@@ -73,7 +76,7 @@ class MediaUploadService
 
         return MediaFile::create([
             'uploaded_by' => $adminId,
-            'folder_id' => $this->resolveFolderId($folderId, $kind),
+            'folder_id' => $resolvedFolderId,
             'file_name' => $this->displayName($file),
             'file_path' => $path,
             'file_url' => $store->url($path),
