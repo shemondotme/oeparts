@@ -470,6 +470,7 @@ class ViewOrder extends ViewRecord
                     ->where('status', PaymentTransactionStatus::Authorized)
                     ->exists()),
             Actions\EditAction::make(),
+            Actions\RestoreAction::make(),
             Actions\ActionGroup::make([
                 Actions\DeleteAction::make()
                     ->modalDescription('Are you sure you want to delete this order? Prefer cancelling via "Change Status" — deletion is for test/junk orders only.'),
@@ -488,6 +489,7 @@ class ViewOrder extends ViewRecord
         return [
             PaymentRelationManager::class,
             RefundRequestRelationManager::class,
+            \App\Filament\Resources\OrderResource\RelationManagers\OrderChangeLogRelationManager::class,
         ];
     }
 

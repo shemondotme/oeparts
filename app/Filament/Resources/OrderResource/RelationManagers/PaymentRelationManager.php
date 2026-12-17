@@ -5,7 +5,10 @@ namespace App\Filament\Resources\OrderResource\RelationManagers;
 use App\Enums\PaymentGateway;
 use App\Enums\PaymentTransactionStatus;
 use App\Filament\Support\AdminUi;
+use Filament\Actions;
+use Filament\Forms;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
 
@@ -15,7 +18,43 @@ class PaymentRelationManager extends RelationManager
 
     protected static ?string $recordTitleAttribute = 'transaction_id';
 
-    protected static bool $isReadOnly = true;
+    protected static bool $isReadOnly = false;
+
+    public function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Forms\Components\Select::make('gateway')
+                ->label('Gateway')
+                ->options([
+                    PaymentGateway::BankTransfer->value => 'Bank transfer / manual',
+                    PaymentGateway::Paysera->value => 'Paysera',
+                    PaymentGateway::Airwallex->value => 'Airwallex',
+                ])
+                ->default(PaymentGateway::BankTransfer->value)
+                ->required()
+                ->native(false),
+            Forms\Components\Select::make('status')
+                ->label('Status')
+                ->options([
+                    PaymentTransactionStatus::Pending->value => 'Pending',
+                    PaymentTransactionStatus::Authorized->value => 'Authorized (held)',
+                    PaymentTransactionStatus::Captured->value => 'Captured (money received)',
+                    PaymentTransactionStatus::Failed->value => 'Failed',
+                    PaymentTransactionStatus::Refunded->value => 'Refunded',
+                ])
+                ->default(PaymentTransactionStatus::Captured->value)
+                ->required()
+                ->native(false),
+            Forms\Components\TextInput::make('amount')
+                ->label('Amount')
+                ->numeric()->minValue(0)->step(0.01)->prefix('€')
+                ->required()
+                ->helperText('A part payment is fine: record each amount received on its own line.'),
+            Forms\Components\TextInput::make('transaction_id')
+                ->label('Transaction / bank reference')
+                ->maxLength(200),
+        ])->columns(2);
+    }
 
     public function table(Table $table): Table
     {
@@ -67,6 +106,14 @@ class PaymentRelationManager extends RelationManager
                     ->label('Date')
                     ->dateTime('M j, Y H:i')
                     ->sortable(),
+            ])
+            ->headerActions([
+                Actions\CreateAction::make()->label('Record a payment')->modalHeading('Record a payment'),
+            ])
+            ->recordActions([
+                Actions\EditAction::make()
+                    ->modalDescription('Correcting a payment that came through a gateway only changes this record, not the money at the gateway.'),
+                Actions\DeleteAction::make(),
             ])
             ->defaultSort('created_at', 'desc');
     }

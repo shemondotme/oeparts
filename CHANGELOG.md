@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented here.
 
+## Unreleased
+
+#### Added — admin (orders)
+- **Full freedom on the order edit page.** Any order status can be chosen, also going back (re-open a cancelled order, undo a shipment); the Change Status action asks for a reason, can email the customer or not, and can run the usual follow-ups (stock, card hold, refund queue, invoice number) or only change the label. Every field of an order can be corrected: order number, language of the emails, fees (urgent, handling), delivery method name and time, payment status, totals.
+- **Items from the catalogue.** In the Items tab a part is picked by OEM number (details and price fill in), or a custom line is typed. Parts can be added or removed in every order status, with a choice to take them out of / put them back in stock.
+- **Payments and refunds can be recorded by hand** on the order (part payments, part refunds), and deleted orders can be opened and restored from the "Deleted orders" filter.
+- **Change log.** Every edit of an order field is written down with who, when, old and new value (new Change log tab); status changes are in the status history with their reason.
+- **Recalculate totals** (edit page) and **Recalculate shipping, discount & VAT** (Items tab) refill the money from the items, destination, method and coupon.
+
+#### Fixed — admin (orders)
+- **Changing the country, coupon, shipping method or VAT-exempt on an existing order set every total to 0.** The totals now stay as they are until you press Recalculate totals.
+- **Adding or changing a part left the old VAT on the order.** The VAT now follows the items at the rate the order already carried.
+- **A duplicate invoice number gave a raw database error.** It now says the number is already used.
+
 ## 2.3.9 — 2026-11-26
 
 #### Fixed — storefront (mobile)

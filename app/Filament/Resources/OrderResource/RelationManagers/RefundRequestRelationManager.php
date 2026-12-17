@@ -4,7 +4,10 @@ namespace App\Filament\Resources\OrderResource\RelationManagers;
 
 use App\Enums\RefundStatus;
 use App\Filament\Support\AdminUi;
+use Filament\Actions;
+use Filament\Forms;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
 
@@ -14,7 +17,34 @@ class RefundRequestRelationManager extends RelationManager
 
     protected static ?string $recordTitleAttribute = 'reason';
 
-    protected static bool $isReadOnly = true;
+    protected static bool $isReadOnly = false;
+
+    public function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Forms\Components\TextInput::make('amount_requested')
+                ->label('Refund amount')
+                ->numeric()->minValue(0.01)->step(0.01)->prefix('€')
+                ->required()
+                ->helperText('A part refund is fine — type the amount to give back.'),
+            Forms\Components\Select::make('status')
+                ->label('Status')
+                ->options(collect(RefundStatus::cases())->mapWithKeys(fn (RefundStatus $s): array => [$s->value => ucfirst($s->value)])->all())
+                ->default(RefundStatus::Approved->value)
+                ->required()
+                ->native(false)
+                ->helperText('The customer\'s refund email is sent from Commerce → Refund Requests ("Mark as processed"), not from here.'),
+            Forms\Components\Textarea::make('reason')
+                ->label('Reason')
+                ->required()
+                ->rows(2)
+                ->columnSpanFull(),
+            Forms\Components\Textarea::make('admin_note')
+                ->label('Internal note')
+                ->rows(2)
+                ->columnSpanFull(),
+        ])->columns(2);
+    }
 
     public function table(Table $table): Table
     {
@@ -50,6 +80,20 @@ class RefundRequestRelationManager extends RelationManager
                     ->label('Requested')
                     ->dateTime('M j, Y H:i')
                     ->sortable(),
+            ])
+            ->headerActions([
+                Actions\CreateAction::make()
+                    ->label('Add a refund')
+                    ->modalHeading('Add a refund for this order')
+                    ->mutateFormDataUsing(function (array $data): array {
+                        $data['user_id'] = $this->getOwnerRecord()->user_id;
+
+                        return $data;
+                    }),
+            ])
+            ->recordActions([
+                Actions\EditAction::make(),
+                Actions\DeleteAction::make(),
             ])
             ->defaultSort('created_at', 'desc');
     }

@@ -86,18 +86,7 @@ class AdminOrderCalculator
         }
         $taxableBase = bcadd(bcadd(bcadd($discounted, $shippingCost, 2), $this->money($urgentProcessingFee), 2), $this->money($handlingFee), 2);
 
-        $isExport = filled($countryCode) && ! $this->vies->isEuCountry((string) $countryCode);
-
-        if ($vatExempt) {
-            $rate = '0.00';
-            $reason = 'VAT-exempt (reverse charge)';
-        } elseif ($isExport) {
-            $rate = '0.00';
-            $reason = 'Zero-rated export (destination outside the EU)';
-        } else {
-            $rate = $this->taxRates->resolve($countryCode);
-            $reason = 'Standard rate for '.($countryCode ?: 'the default country');
-        }
+        ['rate' => $rate, 'reason' => $reason] = $this->vatRate($countryCode, $vatExempt);
 
         $vat = bcmul($taxableBase, bcdiv($rate, '100', 4), 2);
         $grandTotal = bcadd($taxableBase, $vat, 2);
@@ -113,6 +102,26 @@ class AdminOrderCalculator
             'shipping_error' => $shippingError,
             'warnings' => $warnings,
         ];
+    }
+
+    /**
+     * The VAT rate that applies to a destination: 0 for a VAT-exempt (reverse charge) order and for an export
+     * outside the EU, the destination's standard rate otherwise.
+     *
+     * @return array{rate: string, reason: string}
+     */
+    public function vatRate(?string $countryCode, bool $vatExempt = false): array
+    {
+        $isExport = filled($countryCode) && ! $this->vies->isEuCountry((string) $countryCode);
+
+        if ($vatExempt) {
+            return ['rate' => '0.00', 'reason' => 'VAT-exempt (reverse charge)'];
+        }
+        if ($isExport) {
+            return ['rate' => '0.00', 'reason' => 'Zero-rated export (destination outside the EU)'];
+        }
+
+        return ['rate' => $this->taxRates->resolve($countryCode), 'reason' => 'Standard rate for '.($countryCode ?: 'the default country')];
     }
 
     /** Normalise user-typed money/quantity input ("12,5", null, "") into a bcmath-safe string. */

@@ -104,6 +104,65 @@ class OrderService
     }
 
     /**
+     * Admin override: move an order to ANY status, forwards or backwards (re-open a cancelled order, undo a
+     * shipment, mark a pending order delivered …). The normal customer-facing flow keeps its strict rules in
+     * transitionStatus(); this is the back-office escape hatch, so it only needs a reason.
+     *
+     * The change is always written to the status history with the reason. $runSideEffects decides whether the
+     * same follow-ups as a normal change happen: stock put back when cancelling or refunding (and taken again when
+     * re-opening), card hold release / refund queueing on cancel, invoice number when paid, card capture when shipped.
+     *
+     * @return bool False when the order already has that status (nothing done)
+     */
+    public function overrideStatus(Order $order, OrderStatus $newStatus, string $reason, ?int $adminId = null, bool $notifyCustomer = false, bool $runSideEffects = true): bool
+    {
+        $oldStatus = $order->status;
+        if ($oldStatus === $newStatus) {
+            return false;
+        }
+
+        $ended = [OrderStatus::Cancelled, OrderStatus::Refunded];
+
+        DB::transaction(function () use ($order, $oldStatus, $newStatus, $reason, $adminId, $notifyCustomer, $runSideEffects, $ended) {
+            $order->update(['status' => $newStatus]);
+
+            $this->logStatusChange($order, $oldStatus, $newStatus, 'Manual change: '.$reason, $adminId);
+
+            if ($runSideEffects) {
+                // Listeners: stock back when cancelled/refunded, card hold release + refund queue on cancel, activity log.
+                OrderStatusChanged::dispatch($order, $oldStatus, $newStatus);
+
+                // Re-opening an order that had ended: its parts are sold again.
+                if (in_array($oldStatus, $ended, true) && ! in_array($newStatus, $ended, true)) {
+                    foreach ($order->items()->with('product')->get() as $item) {
+                        if ($item->product && $item->product->is_in_stock) {
+                            $item->product->update(['is_in_stock' => false]);
+                        }
+                    }
+                }
+
+                if ($newStatus === OrderStatus::Paid) {
+                    $this->ensureInvoiceNumber($order);
+                }
+            }
+
+            if ($notifyCustomer) {
+                try {
+                    SendOrderStatusEmail::dispatch($order, $oldStatus, $newStatus);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+        });
+
+        if ($runSideEffects && $newStatus === OrderStatus::Shipped) {
+            $this->captureAuthorizedAirwallexPaymentIfAny($order);
+        }
+
+        return true;
+    }
+
+    /**
      * The whole point of authorize-now/capture-later: hold funds while an
      * order might still get cancelled or turn out unfulfillable, only
      * actually take the money once it's guaranteed to go out the door. Every
@@ -242,32 +301,87 @@ class OrderService
     }
 
     /**
-     * Recalculate an order's money totals from its line items after an admin
-     * edits them. Shipping, VAT, rush-processing fee, handling fee, and
-     * discount are kept as stored — only subtotal and grand_total are
-     * re-derived, using the same formula as CheckoutService's order
-     * creation: grand = (subtotal + shipping + urgent fee + handling fee +
-     * vat) − discount, floored at 0.00. Omitting either fee here would
-     * silently drop it from the total the moment an admin edits a line item.
+     * Recalculate an order's money totals from its line items after an admin edits them.
+     *
+     * Modes:
+     *  - 'items' (default, the long-standing behaviour): only subtotal and grand total are re-derived; shipping,
+     *    VAT, fees and discount stay as stored.
+     *  - 'items_vat': as above, and the VAT is re-derived too, at the rate the order already carries (its stored VAT
+     *    divided by its old taxable amount; snapped to the destination's standard rate when that is within 0.1).
+     *    A line added to an order therefore no longer leaves the old VAT behind.
+     *  - 'full': everything is re-derived like a new admin order — discount (coupon rules), shipping (the method's
+     *    rate and free threshold), VAT (destination, VAT-exempt) and the urgent/handling fees as stored.
+     *
+     * Grand total = (subtotal − discount) + shipping + fees + VAT, floored at 0.00.
      */
-    public function recalculateTotals(Order $order): void
+    public function recalculateTotals(Order $order, string $mode = 'items'): void
     {
         $subtotal = '0.00';
         foreach ($order->items()->get(['total_price']) as $item) {
             $subtotal = bcadd($subtotal, (string) $item->total_price, 2);
         }
 
-        $taxableBase = bcadd(bcadd(bcadd($subtotal, (string) $order->shipping_cost, 2), (string) $order->urgent_processing_fee, 2), (string) $order->handling_fee, 2);
-        $grandTotal = bcsub(bcadd($taxableBase, (string) $order->vat_amount, 2), (string) $order->discount_amount, 2);
+        $values = $mode === 'full' ? $this->fullTotals($order) : $this->keptTotals($order, $subtotal, $mode === 'items_vat');
 
-        if (bccomp($grandTotal, '0.00', 2) === -1) {
-            $grandTotal = '0.00';
+        $order->forceFill($values)->save();
+    }
+
+    /** @return array<string, string> */
+    private function keptTotals(Order $order, string $subtotal, bool $rederiveVat): array
+    {
+        $discount = (string) $order->discount_amount;
+        $fees = bcadd((string) $order->urgent_processing_fee, (string) $order->handling_fee, 2);
+        $vat = (string) $order->vat_amount;
+
+        if ($rederiveVat) {
+            $oldBase = bcadd(bcadd(bcsub((string) $order->subtotal, $discount, 2), (string) $order->shipping_cost, 2), $fees, 2);
+            $calculator = app(AdminOrderCalculator::class);
+            $standard = $calculator->vatRate($order->shipping_country_code, (bool) $order->vat_exempt)['rate'];
+
+            $rate = bccomp($oldBase, '0.00', 2) === 1
+                ? bcdiv(bcmul((string) $order->vat_amount, '100', 6), $oldBase, 2)
+                : $standard;
+            if (abs((float) $rate - (float) $standard) < 0.1) {
+                $rate = $standard;
+            }
+
+            $newBase = bcadd(bcadd($this->nonNegative(bcsub($subtotal, $discount, 2)), (string) $order->shipping_cost, 2), $fees, 2);
+            $vat = bcmul($newBase, bcdiv($rate, '100', 4), 2);
         }
 
-        $order->forceFill([
-            'subtotal' => $subtotal,
-            'grand_total' => $grandTotal,
-        ])->save();
+        $grand = bcadd(bcadd(bcadd($this->nonNegative(bcsub($subtotal, $discount, 2)), (string) $order->shipping_cost, 2), $fees, 2), $vat, 2);
+
+        return ['subtotal' => $subtotal, 'vat_amount' => $vat, 'grand_total' => $grand];
+    }
+
+    /** @return array<string, string> */
+    private function fullTotals(Order $order): array
+    {
+        $r = $this->calculateFull($order, $order->shipping_country_code, $order->shipping_method_id, $order->coupon_id, (bool) $order->vat_exempt, (string) $order->urgent_processing_fee, (string) $order->handling_fee);
+
+        return \Illuminate\Support\Arr::only($r, ['subtotal', 'discount_amount', 'shipping_cost', 'vat_amount', 'grand_total']);
+    }
+
+    /**
+     * What the totals of this order's items come to with the given destination, method, coupon and fees — pure
+     * arithmetic, nothing is saved. Used by the order edit page to refill the totals from unsaved form values.
+     *
+     * @return array{subtotal: string, discount_amount: string, shipping_cost: string, vat_amount: string, grand_total: string, vat_rate: string, vat_reason: string, warnings: list<string>}
+     */
+    public function calculateFull(Order $order, ?string $country, ?int $shippingMethodId, ?int $couponId, bool $vatExempt, string $urgentFee = '0.00', string $handlingFee = '0.00'): array
+    {
+        $items = $order->items()->get(['quantity', 'unit_price'])->map(fn ($i): array => ['quantity' => $i->quantity, 'unit_price' => $i->unit_price])->all();
+
+        return app(AdminOrderCalculator::class)->compute(
+            $items, $country, $shippingMethodId, $couponId,
+            $order->user_id ? (int) $order->user_id : null, $order->guest_email ?: null,
+            $vatExempt, $urgentFee, $handlingFee,
+        );
+    }
+
+    private function nonNegative(string $value): string
+    {
+        return bccomp($value, '0.00', 2) === -1 ? '0.00' : $value;
     }
 
     /**
