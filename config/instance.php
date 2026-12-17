@@ -146,6 +146,7 @@ return [
         ],
         'keep' => [
             'seo.detail_pages_enabled' => 'A content feature of the shop, not tied to the old server.',
+            'performance.admin_spa_enabled' => 'A display preference of the admin panel (pages swap in place), not tied to the old server.',
             'performance.cloudflare_enabled' => 'Hidden on a copy by the settings mask; on a live launch the owner decides whether the new site sits behind it.',
         ],
     ],

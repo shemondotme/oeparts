@@ -93,6 +93,7 @@ final class PiiMap
         'admins' => ['columns' => ['name', 'email', 'password'], 'why' => 'Administrator accounts keep their real names and emails (and password hashes) so the team can log in.'],
         'ip_blocklists' => ['columns' => ['ip_address', 'reason'], 'why' => 'The shop\'s own list of blocked visitor addresses is kept as it is.'],
         'orders' => ['columns' => ['order_number', 'payment_reference', 'tracking_number', 'invoice_number', 'shipping_method_name_snapshot'], 'why' => 'Order numbers, payment and tracking references and invoice numbers are kept so orders stay recognisable.'],
+        'order_shipments' => ['columns' => ['tracking_number'], 'why' => 'Parcel tracking numbers are kept, like the order\'s own tracking number.'],
         'payments' => ['columns' => ['transaction_id'], 'why' => 'Payment gateway transaction ids are kept.'],
         'payment_link_attempts' => ['columns' => ['paysera_order_id'], 'why' => 'Payment gateway order ids are kept.'],
         'contact_messages' => ['columns' => ['order_number', 'oem_number', 'manufacturer', 'car_model', 'year'], 'why' => 'The part, order number and car model a message refers to are kept.'],

@@ -112,7 +112,9 @@ class DomainLeakScanner
         try {
             $rows = DB::connection($this->connection)->table('settings')
                 ->where(function ($q): void {
-                    $q->where(['group' => 'general', 'key' => 'site_url'])->orWhere(['group' => 'seo', 'key' => 'canonical_host']);
+                    // Each pair is its own group: orWhere([..]) would OR the two columns together and match every seo setting.
+                    $q->where(fn ($g) => $g->where('group', 'general')->where('key', 'site_url'))
+                        ->orWhere(fn ($g) => $g->where('group', 'seo')->where('key', 'canonical_host'));
                 })
                 ->pluck('value');
 

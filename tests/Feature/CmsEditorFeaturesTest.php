@@ -315,7 +315,8 @@ class CmsEditorFeaturesTest extends TestCase
 
     private function fakeImageFile(string $name = 'image.jpg', int $kilobytes = 100)
     {
-        return $this->fakeFileWithContent($name, 'image/jpeg', $kilobytes);
+        // A real picture: the media library checks the content of an upload, not only its name and type.
+        return UploadedFile::fake()->image($name, 120, 90)->size($kilobytes);
     }
 
     private function fakeFile(string $name = 'file.txt', int $kilobytes = 100)

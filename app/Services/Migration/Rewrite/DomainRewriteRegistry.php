@@ -83,6 +83,7 @@ class DomainRewriteRegistry
             'payment_link_attempts.payment_url' => [$history, "The payment provider's hosted page, not an address of this site."],
             'orders.customer_note' => [$history, 'What the customer wrote at the time.'],
             'order_notes.note' => [$history, 'A staff note about what happened.'],
+            'order_shipments.note' => [$history, 'A staff note about a parcel.'],
             'order_status_history.note' => [$history, 'The record of a status change.'],
             'contact_messages.message' => [$history, 'What the customer wrote.'],
             'contact_messages.reply_body' => [$history, 'What was answered.'],

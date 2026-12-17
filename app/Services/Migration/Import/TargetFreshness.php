@@ -26,6 +26,12 @@ final class TargetFreshness
     /** Tables whose rows mean somebody USED the site. */
     public const BUSINESS_TABLES = ['orders', 'payments', 'users', 'custom_invoices', 'contact_messages', 'newsletter_subscribers', 'refund_requests'];
 
+    /**
+     * Tables a fresh install already fills with its own starting rows (the default media folders), so their rows do
+     * not make a site look used: they still count toward the totals, but not toward "fresh".
+     */
+    public const SEEDED_BY_INSTALL = ['media_folders'];
+
     public function __construct(private readonly GroupRegistry $registry = new GroupRegistry, private readonly ?string $connection = null) {}
 
     public function assess(): TargetAssessment
@@ -52,7 +58,7 @@ final class TargetFreshness
             $rows[$table] = $count;
             $total += $count;
 
-            if (! isset($core[$table])) {
+            if (! isset($core[$table]) && ! in_array($table, self::SEEDED_BY_INSTALL, true)) {
                 $nonCore += $count;
             }
         }
