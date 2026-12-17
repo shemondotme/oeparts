@@ -26,7 +26,7 @@ class TargetRegistry
      * (the "shipped N days ago" rule), so pruning it would change business behaviour.
      */
     public const NEVER_PRUNE = [
-        'orders', 'order_items', 'order_status_history', 'invoices', 'custom_invoices',
+        'orders', 'order_items', 'order_status_history', 'order_shipments', 'order_shipment_items', 'invoices', 'custom_invoices',
         'custom_invoice_payments', 'payments', 'payment_transactions', 'payment_links', 'payment_link_attempts', 'refund_requests',
         'users', 'admins', 'products', 'product_images', 'manufacturers', 'car_models',
         'coupons', 'coupon_usages', 'carts', 'cart_items', 'settings', 'migrations',

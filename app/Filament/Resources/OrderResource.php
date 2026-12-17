@@ -72,6 +72,20 @@ class OrderResource extends Resource
         return 'order_number';
     }
 
+    /** Whether the signed-in admin holds an order permission (super admins hold all of them). */
+    public static function adminCan(string $permission): bool
+    {
+        $admin = auth('admin')->user();
+
+        return (bool) ($admin && ($admin->hasRole('super_admin') || $admin->hasPermissionTo($permission)));
+    }
+
+    /** True on the edit page for an admin who may not change money, payment status, invoice number or placed date. */
+    private static function amountsLocked(string $operation): bool
+    {
+        return $operation === 'edit' && ! self::adminCan('edit order amounts');
+    }
+
     /**
      * Recompute the totals of an order being created from its items, destination,
      * shipping method, coupon and VAT status. $prefix is the path back to the form
@@ -79,7 +93,9 @@ class OrderResource extends Resource
      */
     public static function recalculate(Get $get, Set $set, string $prefix = ''): void
     {
-        if ($get($prefix.'manual_totals')) {
+        // On the edit page there is no item list in the form (items live in the Items tab), so there is nothing to
+        // recalculate from; the totals stay as typed until the admin presses "Recalculate totals".
+        if ($get($prefix.'manual_totals') || $get($prefix.'edit_mode')) {
             return;
         }
 
@@ -199,13 +215,18 @@ class OrderResource extends Resource
                                 ->icon('heroicon-o-user')
                                 ->description('Customer identity and order number details.')
                                 ->schema([
+                                    Forms\Components\Hidden::make('edit_mode')
+                                        ->dehydrated(false)
+                                        ->afterStateHydrated(fn (Forms\Components\Hidden $component, string $operation) => $component->state($operation === 'edit')),
                                     Forms\Components\TextInput::make('order_number')
                                         ->label(__('admin.order_number'))
                                         ->maxLength(30)
                                         ->unique(ignoreRecord: true)
-                                        ->disabled()
+                                        ->disabled(fn (string $operation): bool => $operation === 'create')
                                         ->dehydrated()
-                                        ->helperText('Generated automatically when creating the order.'),
+                                        ->helperText(fn (string $operation): string => $operation === 'create'
+                                            ? 'Generated automatically when creating the order.'
+                                            : 'Can be corrected; it must stay unique. Customers and documents quote this number.'),
                                     Forms\Components\Select::make('user_id')
                                         ->relationship('user', 'name')
                                         ->label(__('admin.customer'))
@@ -222,6 +243,18 @@ class OrderResource extends Resource
                                         ->nullable()
                                         ->placeholder('e.g. customer@example.com')
                                         ->helperText('Fill this for guest checkout orders where no account exists.'),
+                                    Forms\Components\Select::make('locale')
+                                        ->label('Language of emails and invoice')
+                                        ->options(fn (): array => collect(\App\Support\LocaleRegistry::codes())->mapWithKeys(fn (string $c): array => [$c => strtoupper($c)])->all())
+                                        ->native(false)
+                                        ->visibleOn('edit')
+                                        ->helperText('The customer\'s emails and the invoice are written in this language.'),
+                                    Forms\Components\DateTimePicker::make('created_at')
+                                        ->label('Placed on')
+                                        ->seconds(false)
+                                        ->visibleOn('edit')
+                                        ->disabled(fn (string $operation): bool => self::amountsLocked($operation))
+                                        ->helperText('The date shown on the order, the invoice and in reports. Change it only to correct a mistake (for example an order entered afterwards).'),
                                     Forms\Components\TextInput::make('customer_phone')
                                         ->label('Customer phone')
                                         ->tel()
@@ -321,6 +354,13 @@ class OrderResource extends Resource
                                         ->maxLength(100)
                                         ->placeholder('e.g. Kanagawa')
                                         ->helperText('Needed for destinations such as Japan or the US.'),
+                                    Forms\Components\Toggle::make('notify_details_changed')
+                                        ->label('Email the customer the new delivery and billing details after saving')
+                                        ->helperText('Sent only if the name, address or phone actually changed. Off by default.')
+                                        ->visibleOn('edit')
+                                        ->dehydrated(false)
+                                        ->default(false)
+                                        ->columnSpanFull(),
                                     Forms\Components\TextInput::make('shipping_postal_code')
                                         ->label(__('admin.postal_code'))
                                         ->required()
@@ -424,11 +464,13 @@ class OrderResource extends Resource
                                         ->helperText('When enabled, this order is prioritized for same-day dispatch.')
                                         ->extraAttributes(['class' => 'op-urgent-toggle']),
                                     Forms\Components\TextInput::make('invoice_number')
+                                        ->disabled(fn (string $operation): bool => self::amountsLocked($operation))
                                         ->label(__('admin.invoice_number'))
                                         ->nullable()
                                         ->maxLength(30)
+                                        ->unique(ignoreRecord: true)
                                         ->placeholder('e.g. INV-2024-001')
-                                        ->helperText('Internal invoice reference linked to this order.'),
+                                        ->helperText('The invoice number printed on the invoice. It must be unique; changing one that was already sent to the customer changes the document they hold.'),
                                 ])
                                 ->columns(2),
                             Section::make('Discount & Shipping')
@@ -436,6 +478,7 @@ class OrderResource extends Resource
                                 ->description('Applied coupon code and selected shipping method.')
                                 ->schema([
                                     Forms\Components\Select::make('coupon_id')
+                                        ->disabled(fn (string $operation): bool => self::amountsLocked($operation))
                                         ->label(__('admin.coupon'))
                                         ->relationship('coupon', 'code')
                                         ->searchable()
@@ -461,8 +504,32 @@ class OrderResource extends Resource
                                         ->getOptionLabelFromRecordUsing(fn ($record) => AdminUi::localizedName($record->name))
                                         ->required()
                                         ->live()
-                                        ->afterStateUpdated(fn (Get $get, Set $set) => self::recalculate($get, $set))
-                                        ->helperText('The delivery method. Its price fills in automatically (free above the threshold of the method) and it must serve the destination country.'),
+                                        ->afterStateUpdated(function ($state, Get $get, Set $set, string $operation): void {
+                                            if ($operation === 'edit') {
+                                                // Keep the order's own copy of the method name and delivery time in step; the
+                                                // price is NOT touched here (use "Recalculate totals" for that).
+                                                $method = $state ? \App\Models\ShippingMethod::find($state) : null;
+                                                $set('shipping_method_name_snapshot', $method ? trans_field($method->name) : null);
+                                                $set('shipping_estimated_days_min', $method?->estimated_days_min);
+                                                $set('shipping_estimated_days_max', $method?->estimated_days_max);
+
+                                                return;
+                                            }
+                                            self::recalculate($get, $set);
+                                        })
+                                        ->helperText('The delivery method. On a new order its price fills in automatically (free above the threshold of the method) and it must serve the destination country. On an existing order the price stays as it is until you press "Recalculate totals".'),
+                                    Forms\Components\TextInput::make('shipping_method_name_snapshot')
+                                        ->label('Method name shown to the customer')
+                                        ->maxLength(255)
+                                        ->visibleOn('edit'),
+                                    Forms\Components\TextInput::make('shipping_estimated_days_min')
+                                        ->label('Delivery time from (days)')
+                                        ->numeric()->integer()->minValue(0)
+                                        ->visibleOn('edit'),
+                                    Forms\Components\TextInput::make('shipping_estimated_days_max')
+                                        ->label('Delivery time to (days)')
+                                        ->numeric()->integer()->minValue(0)
+                                        ->visibleOn('edit'),
                                 ])
                                 ->columns(2),
                         ])
@@ -477,10 +544,9 @@ class OrderResource extends Resource
                                         ->options(OrderStatus::class)
                                         ->required()
                                         ->default(OrderStatus::Pending)
-                                        ->disabled(fn (string $operation): bool => $operation === 'edit')
-                                        ->dehydrated(fn (string $operation): bool => $operation === 'create')
+                                        ->disabled(fn (string $operation): bool => $operation === 'edit' && ! self::adminCan('change order status'))
                                         ->helperText(fn (string $operation): string => $operation === 'edit'
-                                            ? 'Status changes go through the "Change Status" action above — it validates the transition, records history, and notifies the customer.'
+                                            ? 'Any status can be chosen, also going back. It is recorded in the status history and the same follow-ups run as for a normal change (stock, card hold, refund queue); no email is sent from here. Use "Change Status" above to give a reason, skip the follow-ups or email the customer.'
                                             : 'Determines the order stage in the fulfillment pipeline.'),
                                 ]),
                             Section::make('Payment')
@@ -493,14 +559,13 @@ class OrderResource extends Resource
                                         ->required()
                                         ->helperText('How the customer paid for this order.'),
                                     Forms\Components\Select::make('payment_status')
+                                        ->disabled(fn (string $operation): bool => self::amountsLocked($operation))
                                         ->label(__('admin.payment_status'))
                                         ->options(PaymentStatus::class)
                                         ->required()
                                         ->default(PaymentStatus::Pending)
-                                        ->disabled(fn (string $operation): bool => $operation === 'edit')
-                                        ->dehydrated(fn (string $operation): bool => $operation === 'create')
                                         ->helperText(fn (string $operation): string => $operation === 'edit'
-                                            ? 'Payment status is managed by the payment flow ("Confirm Payment" for bank transfers, webhooks for card).'
+                                            ? 'Normally set by the payment flow (webhooks, "Confirm Payment"). You can correct it by hand here; the change is written to the order\'s change log. Gateway payments are listed in the Payments tab.'
                                             : 'Current state of the payment transaction.'),
                                     Forms\Components\TextInput::make('payment_reference')
                                         ->label(__('admin.payment_reference'))
@@ -529,6 +594,7 @@ class OrderResource extends Resource
                                         ->content(fn (Get $get): string => (string) ($get('calc_note') ?: 'Add items to calculate totals.'))
                                         ->extraAttributes(['class' => 'text-xs']),
                                     Forms\Components\TextInput::make('subtotal')
+                                        ->disabled(fn (string $operation): bool => self::amountsLocked($operation))
                                         ->label(__('admin.subtotal'))
                                         ->readOnly(fn (Get $get, string $operation): bool => $operation === 'create' && ! $get('manual_totals'))
                                         ->numeric()
@@ -538,6 +604,7 @@ class OrderResource extends Resource
                                         ->step(0.01)
                                         ->extraAttributes(['class' => 'op-fin-input']),
                                     Forms\Components\TextInput::make('discount_amount')
+                                        ->disabled(fn (string $operation): bool => self::amountsLocked($operation))
                                         ->label(__('admin.discount'))
                                         ->readOnly(fn (Get $get, string $operation): bool => $operation === 'create' && ! $get('manual_totals'))
                                         ->numeric()
@@ -547,6 +614,7 @@ class OrderResource extends Resource
                                         ->step(0.01)
                                         ->extraAttributes(['class' => 'op-fin-input']),
                                     Forms\Components\TextInput::make('shipping_cost')
+                                        ->disabled(fn (string $operation): bool => self::amountsLocked($operation))
                                         ->label(__('admin.shipping'))
                                         ->readOnly(fn (Get $get, string $operation): bool => $operation === 'create' && ! $get('manual_totals'))
                                         ->numeric()
@@ -556,6 +624,7 @@ class OrderResource extends Resource
                                         ->step(0.01)
                                         ->extraAttributes(['class' => 'op-fin-input']),
                                     Forms\Components\TextInput::make('vat_amount')
+                                        ->disabled(fn (string $operation): bool => self::amountsLocked($operation))
                                         ->label(__('admin.vat'))
                                         ->readOnly(fn (Get $get, string $operation): bool => $operation === 'create' && ! $get('manual_totals'))
                                         ->numeric()
@@ -564,10 +633,32 @@ class OrderResource extends Resource
                                         ->minValue(0)
                                         ->step(0.01)
                                         ->extraAttributes(['class' => 'op-fin-input']),
+                                    Forms\Components\TextInput::make('urgent_processing_fee')
+                                        ->disabled(fn (string $operation): bool => self::amountsLocked($operation))
+                                        ->label(__('admin.urgent_processing_fee'))
+                                        ->numeric()
+                                        ->prefix('€')
+                                        ->minValue(0)
+                                        ->step(0.01)
+                                        // A form always submits every field it declares, and an empty one would overwrite the
+                                        // column's DB default with NULL (the old "NOT NULL on every manual order" failure).
+                                        ->default(0)
+                                        ->helperText('Surcharge for same-day dispatch.')
+                                        ->extraAttributes(['class' => 'op-fin-input']),
+                                    Forms\Components\TextInput::make('handling_fee')
+                                        ->disabled(fn (string $operation): bool => self::amountsLocked($operation))
+                                        ->label('Handling fee')
+                                        ->numeric()
+                                        ->prefix('€')
+                                        ->minValue(0)
+                                        ->step(0.01)
+                                        ->default(0)
+                                        ->extraAttributes(['class' => 'op-fin-input']),
                                     Placeholder::make('fin_divider')
                                         ->hiddenLabel()
                                         ->extraAttributes(['class' => 'op-fin-form-divider']),
                                     Forms\Components\TextInput::make('grand_total')
+                                        ->disabled(fn (string $operation): bool => self::amountsLocked($operation))
                                         ->label(__('admin.grand_total'))
                                         ->readOnly(fn (Get $get, string $operation): bool => $operation === 'create' && ! $get('manual_totals'))
                                         ->numeric()
@@ -596,8 +687,43 @@ class OrderResource extends Resource
                                         ->nullable()
                                         ->maxLength(50)
                                         ->placeholder('e.g. DE123456789')
-                                        ->helperText('EU VAT registration number for reverse-charge transactions.'),
+                                        ->suffixAction(
+                                            Actions\Action::make('checkVies')
+                                                ->icon('heroicon-o-shield-check')
+                                                ->tooltip('Check this VAT number with VIES (EU)')
+                                                ->action(function (Get $get, Set $set): void {
+                                                    $vat = strtoupper(preg_replace('/\s+/', '', (string) $get('vat_number')));
+                                                    if ($vat === '') {
+                                                        Notification::make()->title('Type the VAT number first')->warning()->send();
+
+                                                        return;
+                                                    }
+
+                                                    $country = preg_match('/^[A-Z]{2}/', $vat) === 1
+                                                        ? substr($vat, 0, 2)
+                                                        : (string) (($get('billing_different') ? $get('billing_country_code') : null) ?: $get('shipping_country_code'));
+
+                                                    $result = app(\App\Services\ViesService::class)->validate($country, $vat);
+
+                                                    if ($result->isValid()) {
+                                                        if (blank($get('company_name')) && filled($result->name)) {
+                                                            $set('company_name', $result->name);
+                                                        }
+                                                        Notification::make()->title('VAT number is valid')
+                                                            ->body(trim(($result->name ?? '').' '.($result->address ?? '').' — a valid EU business: a cross-border sale to it can be VAT-exempt (reverse charge); switch on "VAT exempt" below if it applies.'))
+                                                            ->success()->send();
+                                                    } elseif ($result->isUnavailable()) {
+                                                        Notification::make()->title('Could not check right now')
+                                                            ->body($result->isRateLimited() ? 'VIES is rate-limiting requests; try again in a minute.' : 'The VIES service did not answer; try again later.')
+                                                            ->warning()->send();
+                                                    } else {
+                                                        Notification::make()->title('VIES says this VAT number is not valid')->body('Check the country prefix and digits.')->danger()->send();
+                                                    }
+                                                })
+                                        )
+                                        ->helperText('EU VAT registration number for reverse-charge transactions. The shield button checks it with VIES.'),
                                     Forms\Components\Toggle::make('vat_exempt')
+                                        ->disabled(fn (string $operation): bool => self::amountsLocked($operation))
                                         ->label(__('admin.vat_exempt'))
                                         ->live()
                                         ->afterStateUpdated(fn (Get $get, Set $set) => self::recalculate($get, $set))
@@ -613,26 +739,6 @@ class OrderResource extends Resource
                                         ->label(__('admin.ip_address'))
                                         ->readOnly()
                                         ->helperText('Customer IP address captured at time of order placement.'),
-                                    Forms\Components\TextInput::make('urgent_processing_fee')
-                                        ->label(__('admin.urgent_processing_fee'))
-                                        ->numeric()
-                                        ->prefix('€')
-                                        ->minValue(0)
-                                        ->step(0.01)
-                                        ->readOnly()
-                                        // The column has a DB-level default
-                                        // ('0.00', migration 2026_03_26_100047),
-                                        // but that only applies when the column
-                                        // is OMITTED from the INSERT — Filament
-                                        // always submits every schema-declared
-                                        // field, so an untouched (readOnly, no
-                                        // form default) TextInput submitted an
-                                        // explicit null that overrode the DB
-                                        // default, throwing a raw SQLSTATE NOT
-                                        // NULL failure on every manual order
-                                        // create, confirmed live.
-                                        ->default(0)
-                                        ->helperText('Additional surcharge applied for urgent same-day dispatch.'),
                                 ])
                                 ->columns(2),
                         ])
@@ -715,6 +821,7 @@ class OrderResource extends Resource
                     ->alignCenter(),
             ])
             ->filters([
+                Tables\Filters\TrashedFilter::make()->label('Deleted orders'),
                 Tables\Filters\SelectFilter::make('status')
                     ->label(__('admin.order_status'))
                     ->options(OrderStatus::class)
@@ -770,6 +877,7 @@ class OrderResource extends Resource
                     ->columnSpan(1),
             ])
             ->actions([
+                Actions\RestoreAction::make()->visible(fn (Order $record): bool => $record->trashed() && self::adminCan('delete orders')),
                 ...AdminUi::recordActions([
                     static::makeChangeStatusAction(),
                     NotificationAction::make('printInvoice')
@@ -943,6 +1051,10 @@ class OrderResource extends Resource
                     )->authorize('update'),
                     self::statusBulkAction('markShipped', 'Mark as Shipped', 'heroicon-o-truck', 'info', OrderStatus::Processing, OrderStatus::Shipped),
                     self::statusBulkAction('markDelivered', 'Mark as Delivered', 'heroicon-o-check-badge', 'success', OrderStatus::Shipped, OrderStatus::Delivered),
+                    self::bulkChangeStatusAction(),
+                    self::bulkCancelAction(),
+                    self::bulkSendTrackingAction(),
+                    self::bulkInvoicesZipAction(),
                     AdminUi::exportCsvBulkAction('Export Orders', [
                         'order_number' => 'Order Number',
                         'shipping_name' => 'Customer',
@@ -970,6 +1082,17 @@ class OrderResource extends Resource
             ]);
     }
 
+    /** Deleted (soft) orders stay reachable, so they can be looked at and restored. */
+    public static function getRecordRouteBindingEloquentQuery(): Builder
+    {
+        return parent::getRecordRouteBindingEloquentQuery()->withoutGlobalScopes([\Illuminate\Database\Eloquent\SoftDeletingScope::class]);
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->withoutGlobalScopes([\Illuminate\Database\Eloquent\SoftDeletingScope::class]);
+    }
+
     public static function getRelations(): array
     {
         return [
@@ -982,6 +1105,145 @@ class OrderResource extends Resource
     }
 
     /** Move every selected order that is in $from to $to through the normal status workflow (emails, history). */
+    /** Move the selected orders to any status (same rules as the single "Change Status": reason, optional email, follow-ups). */
+    private static function bulkChangeStatusAction(): Actions\BulkAction
+    {
+        return Actions\BulkAction::make('changeStatusAny')
+            ->label('Change status…')
+            ->icon('heroicon-o-arrow-path')
+            ->color('warning')
+            ->visible(fn (): bool => self::adminCan('change order status'))
+            ->modalHeading('Change the status of the selected orders')
+            ->modalDescription('Every order is moved to the chosen status and the change is written to its status history with your reason. Orders that already have it are skipped.')
+            ->schema([
+                Forms\Components\Select::make('new_status')->label(__('admin.new_status'))
+                    ->options(collect(OrderStatus::cases())->mapWithKeys(fn (OrderStatus $s): array => [$s->value => $s->label()])->all())
+                    ->required()->native(false),
+                Forms\Components\Textarea::make('note')->label(__('admin.status_note'))->required()->rows(2),
+                Forms\Components\Toggle::make('notify_customer')->label('Email each customer about this change')->default(false),
+                Forms\Components\Toggle::make('run_side_effects')->label('Run the follow-ups of this status')->default(true),
+            ])
+            ->action(fn ($records, array $data) => self::bulkOverride($records, OrderStatus::from((string) $data['new_status']), (string) $data['note'], ! empty($data['notify_customer']), ! empty($data['run_side_effects'])))
+            ->deselectRecordsAfterCompletion();
+    }
+
+    /** Cancel the selected orders (stock back, card hold released, refund queued — the normal cancel follow-ups). */
+    private static function bulkCancelAction(): Actions\BulkAction
+    {
+        return Actions\BulkAction::make('cancelOrders')
+            ->label('Cancel orders')
+            ->icon('heroicon-o-x-circle')
+            ->color('danger')
+            ->visible(fn (): bool => self::adminCan('cancel orders'))
+            ->requiresConfirmation()
+            ->modalHeading('Cancel the selected orders')
+            ->modalDescription('Parts go back in stock, a held card payment is released and a paid order is queued for refund. Already cancelled or refunded orders are skipped.')
+            ->schema([
+                Forms\Components\Textarea::make('note')->label('Reason')->required()->rows(2),
+                Forms\Components\Toggle::make('notify_customer')->label('Email each customer')->default(true),
+            ])
+            ->action(fn ($records, array $data) => self::bulkOverride($records, OrderStatus::Cancelled, (string) $data['note'], ! empty($data['notify_customer']), true))
+            ->deselectRecordsAfterCompletion();
+    }
+
+    private static function bulkOverride($records, OrderStatus $to, string $note, bool $notify, bool $sideEffects): void
+    {
+        $service = app(OrderService::class);
+        $done = 0;
+        $skipped = 0;
+        $failed = [];
+
+        foreach ($records as $record) {
+            if ($to === OrderStatus::Cancelled && in_array($record->status, [OrderStatus::Cancelled, OrderStatus::Refunded], true)) {
+                $skipped++;
+
+                continue;
+            }
+            try {
+                $service->overrideStatus($record, $to, $note, auth('admin')->id(), notifyCustomer: $notify, runSideEffects: $sideEffects) ? $done++ : $skipped++;
+            } catch (\Throwable $e) {
+                report($e);
+                $failed[] = $record->order_number;
+            }
+        }
+
+        Notification::make()
+            ->title("{$done} order(s) changed to {$to->label()}")
+            ->body(trim(($skipped ? "{$skipped} already had that status or could not be cancelled again. " : '').($failed ? 'Failed: '.implode(', ', $failed) : '')))
+            ->color($failed ? 'warning' : 'success')
+            ->send();
+    }
+
+    /** Email the tracking number of every selected order that has one. */
+    private static function bulkSendTrackingAction(): Actions\BulkAction
+    {
+        return Actions\BulkAction::make('sendTrackingBulk')
+            ->label('Send tracking emails')
+            ->icon('heroicon-o-paper-airplane')
+            ->color('info')
+            ->visible(fn (): bool => self::adminCan('edit orders'))
+            ->requiresConfirmation()
+            ->modalHeading('Email tracking details')
+            ->modalDescription('Each selected order that has a tracking number gets the carrier and tracking link by email. Orders without a tracking number are skipped.')
+            ->action(function ($records): void {
+                $sent = 0;
+                $skipped = 0;
+
+                foreach ($records as $record) {
+                    if (blank($record->tracking_number) || blank($record->recipientEmail())) {
+                        $skipped++;
+
+                        continue;
+                    }
+                    dispatch(new SendTrackingUpdateEmail($record));
+                    $sent++;
+                }
+
+                Notification::make()->title("{$sent} tracking email(s) queued")
+                    ->body($skipped ? "{$skipped} skipped (no tracking number or no customer email)." : null)
+                    ->color($sent ? 'success' : 'warning')->send();
+            })
+            ->deselectRecordsAfterCompletion();
+    }
+
+    /** One ZIP with the invoice PDF of every selected order (an invoice number is assigned where there is none). */
+    private static function bulkInvoicesZipAction(): Actions\BulkAction
+    {
+        return Actions\BulkAction::make('downloadInvoices')
+            ->label('Download invoices (ZIP)')
+            ->icon('heroicon-o-arrow-down-tray')
+            ->color('gray')
+            ->visible(fn (): bool => self::adminCan('view orders'))
+            ->modalHeading('Download invoices')
+            ->requiresConfirmation()
+            ->modalDescription('Up to 50 orders at a time. Orders that do not have an invoice number yet get one.')
+            ->action(function ($records) {
+                if ($records->count() > 50) {
+                    Notification::make()->title('Select at most 50 orders')->danger()->send();
+
+                    return null;
+                }
+
+                $orders = app(OrderService::class);
+                $invoices = app(\App\Services\InvoiceService::class);
+                $path = tempnam(sys_get_temp_dir(), 'inv');
+                $zip = new \ZipArchive;
+                $zip->open($path, \ZipArchive::OVERWRITE);
+
+                foreach ($records as $record) {
+                    $orders->ensureInvoiceNumber($record);
+                    $record->refresh();
+                    $file = $invoices->exists($record) ? $invoices->cachePath($record) : $invoices->saveToStorage($record);
+                    $zip->addFromString('invoice-'.$record->order_number.'.pdf', \Illuminate\Support\Facades\Storage::disk('local')->get($file));
+                }
+
+                $zip->close();
+
+                return response()->download($path, 'invoices-'.now()->format('Ymd-His').'.zip')->deleteFileAfterSend(true);
+            })
+            ->deselectRecordsAfterCompletion();
+    }
+
     private static function statusBulkAction(string $name, string $label, string $icon, string $color, OrderStatus $from, OrderStatus $to): Actions\BulkAction
     {
         return AdminUi::impactBulkAction(
@@ -1052,9 +1314,7 @@ class OrderResource extends Resource
 
     public static function canDelete($record): bool
     {
-        $admin = auth('admin')->user();
-
-        return $admin && ($admin->hasRole('super_admin') || $admin->hasPermissionTo('edit orders'));
+        return self::adminCan('delete orders');
     }
 
     public static function getNavigationBadge(): ?string
@@ -1125,41 +1385,54 @@ class OrderResource extends Resource
             ->icon('heroicon-o-arrow-path')
             ->color('warning')
             ->authorize('update')
+            ->visible(fn (): bool => self::adminCan('change order status'))
             ->modalHeading('Update Order Status')
-            ->modalDescription('Change the current status of this order. A status history record will be created automatically.')
+            ->modalDescription('Choose any status — also going back (re-open a cancelled order, undo a shipment). Every change is recorded in the status history with your reason.')
             ->schema([
                 Forms\Components\Select::make('new_status')
                     ->label(__('admin.new_status'))
-                    ->options(OrderStatus::class)
+                    ->options(fn (Order $record): array => collect(OrderStatus::cases())
+                        ->reject(fn (OrderStatus $s): bool => $s === $record->status)
+                        ->mapWithKeys(fn (OrderStatus $s): array => [$s->value => $s->label()])
+                        ->all())
                     ->required()
-                    ->helperText('Select the next stage in the order lifecycle.'),
+                    ->live()
+                    ->afterStateUpdated(function ($state, Set $set, Order $record): void {
+                        // Email by default only for a normal forward step; a step back is usually an internal correction.
+                        $new = $state ? OrderStatus::tryFrom((string) $state) : null;
+                        $set('notify_customer', $new !== null && app(OrderService::class)->isTransitionAllowed($record->status, $new));
+                    })
+                    ->helperText('Normal forward steps and corrections (going back) are both allowed.'),
                 Forms\Components\Textarea::make('note')
                     ->label(__('admin.status_note'))
                     ->required()
                     ->rows(3)
                     ->placeholder('e.g. Payment verified, moving to processing...')
                     ->helperText('Internal note explaining why this status change was made.'),
+                Forms\Components\Toggle::make('notify_customer')
+                    ->label('Email the customer about this change')
+                    ->default(true),
+                Forms\Components\Toggle::make('run_side_effects')
+                    ->label('Run the follow-ups of this status')
+                    ->default(true)
+                    ->helperText('Parts back in stock when cancelled or refunded (taken again when re-opened), card hold released and refund queued on cancel, invoice number when paid, card captured when shipped. Turn off to only change the label.'),
             ])
             ->action(function (Order $record, array $data): void {
-                try {
-                    app(OrderService::class)->transitionStatus(
-                        $record,
-                        $data['new_status'],
-                        $data['note'],
-                        auth('admin')->id(),
-                    );
+                $new = $data['new_status'] instanceof OrderStatus ? $data['new_status'] : OrderStatus::from((string) $data['new_status']);
 
-                    Notification::make()
-                        ->title('Order status updated')
-                        ->success()
-                        ->send();
-                } catch (\InvalidArgumentException $e) {
-                    Notification::make()
-                        ->title('Invalid status transition')
-                        ->body($e->getMessage())
-                        ->danger()
-                        ->send();
-                }
+                $changed = app(OrderService::class)->overrideStatus(
+                    $record,
+                    $new,
+                    (string) $data['note'],
+                    auth('admin')->id(),
+                    notifyCustomer: ! empty($data['notify_customer']),
+                    runSideEffects: ! empty($data['run_side_effects']),
+                );
+
+                Notification::make()
+                    ->title($changed ? 'Order status updated' : 'The order already has that status')
+                    ->color($changed ? 'success' : 'warning')
+                    ->send();
             });
     }
 

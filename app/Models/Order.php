@@ -17,6 +17,36 @@ class Order extends Model
 {
     use HasFactory, SoftDeletes;
 
+    /** Fields never written to the change log (noise, or logged elsewhere with a reason). */
+    private const AUDIT_IGNORE = ['updated_at', 'status'];
+
+    protected static function booted(): void
+    {
+        // Every change an admin makes to an order is written to the activity log (who, what, old → new), so
+        // "who changed the address / the amount?" always has an answer. Status changes are logged by the status
+        // workflow itself, together with the reason.
+        static::updated(function (Order $order): void {
+            $changes = collect($order->getChanges())->except(self::AUDIT_IGNORE);
+            if ($changes->isEmpty()) {
+                return;
+            }
+
+            try {
+                ActivityLog::create([
+                    'admin_id' => auth('admin')->id(),
+                    'action' => 'order_updated',
+                    'model_type' => self::class,
+                    'model_id' => $order->id,
+                    'old_values' => $changes->map(fn ($v, $k) => $order->getRawOriginal($k))->all(),
+                    'new_values' => $changes->map(fn ($v) => $v)->all(),
+                    'ip_address' => request()?->ip(),
+                ]);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        });
+    }
+
     protected $fillable = [
         'order_number', 'user_id', 'guest_email',
         'status', 'payment_method', 'payment_status', 'payment_reference', 'locale',
@@ -130,12 +160,23 @@ class Order extends Model
     }
 
     /** @return HasMany<OrderItem, $this> */
+    /** The change log of this order (field edits and status overrides). */
+    public function activityLogs(): HasMany
+    {
+        return $this->hasMany(ActivityLog::class, 'model_id')->where('model_type', self::class)->latest('created_at');
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
     }
 
     /** @return HasMany<OrderNote, $this> */
+    public function shipments(): HasMany
+    {
+        return $this->hasMany(OrderShipment::class)->orderBy('shipped_at');
+    }
+
     public function notes(): HasMany
     {
         return $this->hasMany(OrderNote::class);

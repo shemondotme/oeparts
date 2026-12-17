@@ -538,6 +538,7 @@ class ViewOrder extends ViewRecord
                     ->where('status', PaymentTransactionStatus::Authorized)
                     ->exists()),
             Actions\EditAction::make(),
+            Actions\RestoreAction::make()->visible(fn (): bool => $this->getRecord()->trashed() && OrderResource::adminCan('delete orders')),
             Actions\ActionGroup::make([
                 Actions\DeleteAction::make()
                     ->modalDescription('Are you sure you want to delete this order? Prefer cancelling via "Change Status" — deletion is for test/junk orders only.'),
@@ -554,8 +555,10 @@ class ViewOrder extends ViewRecord
     public function getRelationManagers(): array
     {
         return [
+            \App\Filament\Resources\OrderResource\RelationManagers\OrderShipmentsRelationManager::class,
             PaymentRelationManager::class,
             RefundRequestRelationManager::class,
+            \App\Filament\Resources\OrderResource\RelationManagers\OrderChangeLogRelationManager::class,
         ];
     }
 

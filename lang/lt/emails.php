@@ -127,6 +127,15 @@ return [
         'track_package' => 'Sekti Siuntą',
         'view_order' => 'Peržiūrėti Užsakymą',
     ],
+    'order_details_changed' => [
+        'subject' => 'Atnaujinti jūsų užsakymo :order_number pristatymo duomenys',
+        'label' => 'UŽSAKYMAS · DUOMENYS ATNAUJINTI',
+        'title' => 'Jūsų užsakymo duomenys atnaujinti',
+        'body' => 'Jūsų užsakymo **:order_number** pristatymo ir sąskaitos duomenys buvo atnaujinti. Patikrinkite, ar jie teisingi.',
+        'delivery' => 'Pristatymo adresas',
+        'billing' => 'Sąskaitos adresas',
+        'wrong' => 'Jei kas nors netiksliai, atsakykite į šį laišką ir pataisysime prieš išsiunčiant siuntą.',
+    ],
     'password_reset' => [
         'subject' => 'Atstatyti slaptažodį',
         'headline' => 'Slaptažodžio Atstatymas',

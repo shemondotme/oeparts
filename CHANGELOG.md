@@ -19,6 +19,25 @@ All notable changes to this project are documented here.
 - **Lithuanian and other accented letters printed broken** ("Laisvės alėja", "Žemaitis") because the PDF used the core Helvetica/Courier fonts. All PDFs now use DejaVu Sans.
 - **Every free line printed "1 pcs".** The unit is no longer pre-filled.
 
+#### Added — admin (orders)
+- **Full freedom on the order edit page.** Any order status can be chosen, also going back (re-open a cancelled order, undo a shipment); the Change Status action asks for a reason, can email the customer or not, and can run the usual follow-ups (stock, card hold, refund queue, invoice number) or only change the label. Every field of an order can be corrected: order number, language of the emails, fees (urgent, handling), delivery method name and time, payment status, totals.
+- **Items from the catalogue.** In the Items tab a part is picked by OEM number (details and price fill in), or a custom line is typed. Parts can be added or removed in every order status, with a choice to take them out of / put them back in stock.
+- **Payments and refunds can be recorded by hand** on the order (part payments, part refunds), and deleted orders can be opened and restored from the "Deleted orders" filter.
+- **Change log.** Every edit of an order field is written down with who, when, old and new value (new Change log tab); status changes are in the status history with their reason.
+- **Recalculate totals** (edit page) and **Recalculate shipping, discount & VAT** (Items tab) refill the money from the items, destination, method and coupon.
+- **Parcels (split / partial shipments).** New "Parcels" tab: each parcel has its own carrier, tracking number, date and the parts (with quantities) inside it. A part can leave in several parcels but never more than was ordered; the Items tab shows "Shipped x / y". A parcel can be emailed on its own (the shipping email then shows that parcel's carrier, tracking link and contents), and the order can be set to Shipped with the last parcel. The first parcel fills the order's own tracking number.
+- **Placed date can be corrected** on the edit page (and is written to the change log).
+- **Coupon usage follows the coupon.** Changing or removing the coupon of an order moves/removes its usage record, so usage counts and per-customer limits stay right.
+- **Email the customer when the delivery or billing details changed.** A switch in the address section (off by default) sends the new details in the order's language (en, de, es, fr, lt) — only when the name, address or phone really changed.
+- **Split permissions.** New "change order status", "edit order amounts" (money, payment status, invoice number, placed date, coupon, items) and "delete orders" permissions, granted to every role that could already edit orders; "edit payments", "delete payments" and "process refunds" now also decide who may record, change or delete payments and refunds on an order.
+- **Bulk actions on the order list:** change status (any status, with reason), cancel orders, email tracking numbers, download invoices as one ZIP (up to 50, invoice numbers are assigned where missing).
+- **VIES check** button on the VAT number of an order (fills the company name when empty).
+
+#### Fixed — admin (orders)
+- **Changing the country, coupon, shipping method or VAT-exempt on an existing order set every total to 0.** The totals now stay as they are until you press Recalculate totals.
+- **Adding or changing a part left the old VAT on the order.** The VAT now follows the items at the rate the order already carried.
+- **A duplicate invoice number gave a raw database error.** It now says the number is already used.
+
 ## 2.4.0 — 2026-12-17
 
 #### Added — payment links

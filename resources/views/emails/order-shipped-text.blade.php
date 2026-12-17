@@ -2,11 +2,17 @@
 
 {{ trans('emails.order_shipped.body', ['order_number' => $order->order_number], $locale) }}
 
-@if($order->tracking_number)
-{{ trans('emails.order_shipped.carrier', [], $locale) }}: {{ $order->carrier_name }}
-{{ trans('emails.order_shipped.tracking_number', [], $locale) }}: {{ $order->tracking_number }}
-@if($order->tracking_url)
-{{ trans('emails.order_shipped.track_package', [], $locale) }}: {{ $order->tracking_url }}
+@php
+    $parcel = $shipment ?? null;
+    $trackingNumber = $parcel ? $parcel->tracking_number : $order->tracking_number;
+    $carrierName = $parcel ? ($parcel->carrier?->name ?? $order->carrier_name) : $order->carrier_name;
+    $trackingUrl = $parcel ? $parcel->tracking_url : $order->tracking_url;
+@endphp
+@if($trackingNumber)
+{{ trans('emails.order_shipped.carrier', [], $locale) }}: {{ $carrierName }}
+{{ trans('emails.order_shipped.tracking_number', [], $locale) }}: {{ $trackingNumber }}
+@if($trackingUrl)
+{{ trans('emails.order_shipped.track_package', [], $locale) }}: {{ $trackingUrl }}
 @endif
 @endif
 

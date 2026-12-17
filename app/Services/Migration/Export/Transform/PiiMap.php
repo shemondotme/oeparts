@@ -65,6 +65,7 @@ final class PiiMap
         ],
         'order_notes' => ['note' => self::BLANK],
         'order_status_history' => ['note' => self::BLANK],
+        'order_shipments' => ['note' => self::BLANK],
         'payments' => ['gateway_response' => self::BLANK],
         'payment_links' => ['payer_email' => self::EMAIL, 'description' => self::BLANK, 'gateway_response' => self::BLANK],
         'payment_link_attempts' => ['payment_url' => self::BLANK, 'gateway_response' => self::BLANK],

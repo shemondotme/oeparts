@@ -153,6 +153,15 @@ return [
     ],
 
     // ─── Password Reset ──────────────────────────────────────────────────
+    'order_details_changed' => [
+        'subject' => 'Your delivery details for order :order_number were updated',
+        'label' => 'ORDER · DETAILS UPDATED',
+        'title' => 'Your order details were updated',
+        'body' => 'The delivery and billing details of your order **:order_number** were updated. Please check that they are correct.',
+        'delivery' => 'Delivery address',
+        'billing' => 'Billing address',
+        'wrong' => 'If anything is wrong, reply to this email and we will correct it before the parcel leaves.',
+    ],
     'password_reset' => [
         'subject' => 'Reset your password',
         'headline' => 'Reset Your Password',
