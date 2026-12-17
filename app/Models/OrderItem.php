@@ -47,6 +47,17 @@ class OrderItem extends Model
     }
 
     /** @return BelongsTo<Order, $this> */
+    public function shipmentItems(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(OrderShipmentItem::class);
+    }
+
+    /** How many of this line have already left in a parcel. */
+    public function shippedQuantity(): int
+    {
+        return (int) $this->shipmentItems()->sum('quantity');
+    }
+
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);

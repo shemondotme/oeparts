@@ -172,6 +172,11 @@ class Order extends Model
     }
 
     /** @return HasMany<OrderNote, $this> */
+    public function shipments(): HasMany
+    {
+        return $this->hasMany(OrderShipment::class)->orderBy('shipped_at');
+    }
+
     public function notes(): HasMany
     {
         return $this->hasMany(OrderNote::class);

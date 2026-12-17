@@ -8,7 +8,11 @@ use App\Enums\PaymentStatus;
 use App\Enums\PaymentTransactionStatus;
 use App\Events\OrderStatusChanged;
 use App\Jobs\SendOrderStatusEmail;
+use App\Jobs\SendTrackingUpdateEmail;
+use App\Models\CouponUsage;
 use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\OrderShipment;
 use App\Models\OrderStatusHistory;
 use App\Services\Instance\SafeMode;
 use Illuminate\Support\Facades\DB;
@@ -104,6 +108,95 @@ class OrderService
     }
 
     /**
+     * Record one parcel of an order. $items is [order_item_id => quantity]; a line can leave in several parcels, but
+     * never more than was ordered. The first parcel also fills the order's own tracking number and carrier, so the
+     * customer pages and the single-parcel email keep working.
+     *
+     * @param  array{carrier_id?: int|null, tracking_number?: string|null, shipped_at?: mixed, note?: string|null}  $attrs
+     * @param  array<int|string, int|string>  $items
+     *
+     * @throws \InvalidArgumentException when a quantity is zero, a line is not of this order or more than the open quantity
+     */
+    public function createShipment(Order $order, array $attrs, array $items, bool $emailTracking = false, bool $markShipped = false, ?int $adminId = null): OrderShipment
+    {
+        $items = collect($items)->map(fn ($q) => (int) $q)->filter(fn (int $q) => $q > 0);
+
+        if ($items->isEmpty()) {
+            throw new \InvalidArgumentException('Pick at least one item for the parcel.');
+        }
+
+        $shipment = DB::transaction(function () use ($order, $attrs, $items) {
+            $lines = OrderItem::where('order_id', $order->id)->whereIn('id', $items->keys())->lockForUpdate()->get()->keyBy('id');
+
+            foreach ($items as $itemId => $qty) {
+                $line = $lines->get($itemId);
+                if (! $line) {
+                    throw new \InvalidArgumentException("Item #{$itemId} is not part of this order.");
+                }
+                $open = $line->quantity - $line->shippedQuantity();
+                if ($qty > $open) {
+                    throw new \InvalidArgumentException("{$line->oem_number_snapshot}: only {$open} left to ship, {$qty} entered.");
+                }
+            }
+
+            $shipment = $order->shipments()->create([
+                'carrier_id' => $attrs['carrier_id'] ?? null,
+                'tracking_number' => $attrs['tracking_number'] ?? null,
+                'shipped_at' => $attrs['shipped_at'] ?? now(),
+                'note' => $attrs['note'] ?? null,
+            ]);
+
+            foreach ($items as $itemId => $qty) {
+                $shipment->items()->create(['order_item_id' => $itemId, 'quantity' => $qty]);
+            }
+
+            if (blank($order->tracking_number) && filled($shipment->tracking_number)) {
+                $order->forceFill(['tracking_number' => $shipment->tracking_number, 'carrier_id' => $shipment->carrier_id ?? $order->carrier_id])->save();
+            }
+
+            return $shipment;
+        });
+
+        if ($emailTracking) {
+            $this->emailShipment($shipment);
+        }
+
+        if ($markShipped && $order->status !== OrderStatus::Shipped) {
+            $this->overrideStatus($order->refresh(), OrderStatus::Shipped, 'Parcel '.($shipment->tracking_number ?: '#'.$shipment->id).' sent', $adminId, notifyCustomer: false);
+        }
+
+        return $shipment;
+    }
+
+    /** Email the tracking details of one parcel to the customer. */
+    public function emailShipment(OrderShipment $shipment): void
+    {
+        SendTrackingUpdateEmail::dispatch($shipment->order, null, $shipment);
+        $shipment->forceFill(['tracking_emailed_at' => now()])->save();
+    }
+
+    /**
+     * Keep the coupon-usage record in step when an admin changes the coupon of an order: the old record goes, a record
+     * for the new coupon is written (limits are not checked — the admin decided), so usage counts and per-customer
+     * limits stay true.
+     */
+    public function syncCouponUsage(Order $order): void
+    {
+        $couponId = $order->coupon_id;
+
+        CouponUsage::where('order_id', $order->id)
+            ->when($couponId, fn ($q) => $q->where('coupon_id', '!=', $couponId), fn ($q) => $q)
+            ->delete();
+
+        if ($couponId) {
+            CouponUsage::updateOrCreate(
+                ['order_id' => $order->id, 'coupon_id' => $couponId],
+                ['user_id' => $order->user_id, 'used_at' => $order->created_at ?? now()],
+            );
+        }
+    }
+
+/**
      * Admin override: move an order to ANY status, forwards or backwards (re-open a cancelled order, undo a
      * shipment, mark a pending order delivered …). The normal customer-facing flow keeps its strict rules in
      * transitionStatus(); this is the back-office escape hatch, so it only needs a reason.

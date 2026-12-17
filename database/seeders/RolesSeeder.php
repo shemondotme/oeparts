@@ -21,6 +21,9 @@ class RolesSeeder extends Seeder
             'edit orders',
             'cancel orders',
             'export orders',
+            'change order status',
+            'edit order amounts',
+            'delete orders',
 
             // Refunds
             'view refunds',
@@ -216,7 +219,7 @@ class RolesSeeder extends Seeder
         // safe to run unattended on every future update (see config/updates.php's
         // post_swap.seeders comment for why that distinction matters here).
         $manager->givePermissionTo([
-            'view orders', 'edit orders', 'cancel orders', 'export orders',
+            'view orders', 'edit orders', 'cancel orders', 'export orders', 'change order status', 'edit order amounts', 'delete orders',
             'view refunds', 'process refunds',
             'view payments',
             'view custom invoices', 'create custom invoices', 'edit custom invoices',
@@ -261,7 +264,7 @@ class RolesSeeder extends Seeder
         );
         $adminRole->givePermissionTo([
             // Everything manager has
-            'view orders', 'edit orders', 'cancel orders', 'export orders',
+            'view orders', 'edit orders', 'cancel orders', 'export orders', 'change order status', 'edit order amounts', 'delete orders',
             'view refunds', 'process refunds',
             'view payments',
             'view custom invoices', 'create custom invoices', 'edit custom invoices',

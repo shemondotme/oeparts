@@ -6,6 +6,15 @@
          Focus: Tracking number, carrier, estimated delivery.
          ══════════════════════════════════════════════════════════════════ --}}
 
+    @php
+        // A single parcel of a split order: its own carrier, tracking number and contents.
+        $parcel = $shipment ?? null;
+        $trackingNumber = $parcel ? $parcel->tracking_number : $order->tracking_number;
+        $carrierName = $parcel ? ($parcel->carrier?->name ?? $order->carrier_name) : $order->carrier_name;
+        $trackingUrl = $parcel ? $parcel->tracking_url : $order->tracking_url;
+        $parcelItems = $parcel ? $parcel->items->load('orderItem.product') : null;
+    @endphp
+
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
 
         {{-- ═══ DOC HEADER: Shipping Notification ═══ --}}
@@ -39,7 +48,7 @@
                                     </td>
                                     <td align="right" style="padding-bottom: 12px;">
                                         <span class="font-mono" style="font-size: 14px; color: #0A1228; font-weight: bold;">
-                                            {{ $order->carrier_name ?? 'Standard Courier' }}
+                                            {{ $carrierName ?? 'Standard Courier' }}
                                         </span>
                                     </td>
                                 </tr>
@@ -48,7 +57,7 @@
                                     <td colspan="2" style="padding-bottom: 12px; border-bottom: 1px dashed #D8CFB6;">
                                         <span class="spec-label" style="color: #4E5A74; display: block; margin-bottom: 4px;">TRACKING NUMBER</span>
                                         <span class="font-mono" style="font-size: 18px; color: #0A1228; font-weight: bold; letter-spacing: 1px;">
-                                            {{ $order->tracking_number ?? 'N/A' }}
+                                            {{ $trackingNumber ?? 'N/A' }}
                                         </span>
                                     </td>
                                 </tr>
@@ -92,7 +101,8 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach($order->items as $item)
+                        @foreach($parcelItems ? $parcelItems->map(fn ($pi) => (object) ['item' => $pi->orderItem, 'quantity' => $pi->quantity])->filter(fn ($r) => $r->item) : $order->items->map(fn ($i) => (object) ['item' => $i, 'quantity' => $i->quantity]) as $row)
+                            @php $item = $row->item; @endphp
                             <tr style="border-bottom: 1px solid #D8CFB6;">
                                 <td style="padding: 10px; font-size: 13px; color: #0A1228;">
                                     {{ $item->product ? trans_field($item->product->name) : $item->oem_number_snapshot }}
@@ -100,7 +110,7 @@
                                     <span class="font-mono" style="font-size: 11px; color: #4E5A74;">{{ $item->oem_number_snapshot }}</span>
                                 </td>
                                 <td align="center" style="padding: 10px; font-size: 13px; color: #0A1228;">
-                                    <span class="font-mono">{{ $item->quantity }}</span>
+                                    <span class="font-mono">{{ $row->quantity }}</span>
                                 </td>
                             </tr>
                         @endforeach
@@ -115,8 +125,8 @@
                 <p style="margin: 0 0 20px 0; font-size: 14px; line-height: 20px; color: #4E5A74;">
                     Track your package in real-time.
                 </p>
-                @if($order->tracking_url)
-                    <a href="{{ $order->tracking_url }}"
+                @if($trackingUrl)
+                    <a href="{{ $trackingUrl }}"
                        class="btn-primary"
                        style="display: inline-block; padding: 13px 26px; background-color: #F59E0B; color: #0A1228 !important; text-decoration: none; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 13px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.1em; border: 1px solid #F59E0B;">
                         TRACK PACKAGE →

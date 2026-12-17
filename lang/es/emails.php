@@ -127,6 +127,15 @@ return [
         'track_package' => 'Rastrear Paquete',
         'view_order' => 'Ver Pedido',
     ],
+    'order_details_changed' => [
+        'subject' => 'Se actualizaron los datos de entrega de su pedido :order_number',
+        'label' => 'PEDIDO · DATOS ACTUALIZADOS',
+        'title' => 'Los datos de su pedido se han actualizado',
+        'body' => 'Se han actualizado los datos de entrega y facturación de su pedido **:order_number**. Compruebe que sean correctos.',
+        'delivery' => 'Dirección de entrega',
+        'billing' => 'Dirección de facturación',
+        'wrong' => 'Si algo es incorrecto, responda a este correo y lo corregiremos antes de enviar el paquete.',
+    ],
     'password_reset' => [
         'subject' => 'Restablecer su contraseña',
         'headline' => 'Restablecer Su Contraseña',

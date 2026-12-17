@@ -127,6 +127,15 @@ return [
         'track_package' => 'Sendung Verfolgen',
         'view_order' => 'Bestellung Anzeigen',
     ],
+    'order_details_changed' => [
+        'subject' => 'Die Lieferdaten Ihrer Bestellung :order_number wurden aktualisiert',
+        'label' => 'BESTELLUNG · DATEN AKTUALISIERT',
+        'title' => 'Ihre Bestelldaten wurden aktualisiert',
+        'body' => 'Die Liefer- und Rechnungsdaten Ihrer Bestellung **:order_number** wurden aktualisiert. Bitte prüfen Sie, ob sie korrekt sind.',
+        'delivery' => 'Lieferadresse',
+        'billing' => 'Rechnungsadresse',
+        'wrong' => 'Falls etwas nicht stimmt, antworten Sie auf diese E-Mail; wir korrigieren es, bevor das Paket versendet wird.',
+    ],
     'password_reset' => [
         'subject' => 'Passwort zurücksetzen',
         'headline' => 'Passwort Zurücksetzen',

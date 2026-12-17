@@ -113,6 +113,16 @@ class OrderItemsRelationManager extends RelationManager
                 Tables\Columns\TextColumn::make('quantity')
                     ->label('Qty')
                     ->alignCenter(),
+                Tables\Columns\TextColumn::make('shipped')
+                    ->label('Shipped')
+                    ->getStateUsing(fn ($record): string => $record->shippedQuantity().' / '.$record->quantity)
+                    ->badge()
+                    ->color(fn ($record): string => match (true) {
+                        $record->shippedQuantity() >= $record->quantity => 'success',
+                        $record->shippedQuantity() > 0 => 'warning',
+                        default => 'gray',
+                    })
+                    ->alignCenter(),
                 Tables\Columns\TextColumn::make('unit_price')
                     ->label('Unit Price')
                     ->getStateUsing(fn ($record): string => format_money($record->unit_price))
@@ -134,6 +144,7 @@ class OrderItemsRelationManager extends RelationManager
             ])
             ->headerActions([
                 Actions\CreateAction::make()
+                    ->visible(fn (): bool => OrderResource::adminCan('edit order amounts'))
                     ->label('Add part')
                     ->using(function (array $data): OrderItem {
                         $adjustStock = ! empty($data['adjust_stock']);
@@ -150,6 +161,7 @@ class OrderItemsRelationManager extends RelationManager
                     })
                     ->after(fn () => $this->recalculateOwnerTotals()),
                 Actions\Action::make('recalculateAll')
+                    ->visible(fn (): bool => OrderResource::adminCan('edit order amounts'))
                     ->label('Recalculate shipping, discount & VAT')
                     ->icon('heroicon-o-calculator')
                     ->color('gray')
@@ -164,9 +176,11 @@ class OrderItemsRelationManager extends RelationManager
             ])
             ->recordActions([
                 Actions\EditAction::make()
+                    ->visible(fn (): bool => OrderResource::adminCan('edit order amounts'))
                     ->mutateFormDataUsing(fn (array $data): array => self::withComputedTotal(collect($data)->except('adjust_stock')->all()))
                     ->after(fn () => $this->recalculateOwnerTotals()),
                 Actions\DeleteAction::make()
+                    ->visible(fn (): bool => OrderResource::adminCan('edit order amounts'))
                     ->schema([
                         Forms\Components\Toggle::make('return_stock')
                             ->label('Put the part back in stock')

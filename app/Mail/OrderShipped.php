@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\Order;
+use App\Models\OrderShipment;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -16,6 +17,7 @@ class OrderShipped extends Mailable
     public function __construct(
         public readonly Order $order,
         string $locale = 'en',
+        public readonly ?OrderShipment $shipment = null,
     ) {
         $this->locale = $locale;
     }
@@ -42,6 +44,7 @@ class OrderShipped extends Mailable
             with: [
                 'order' => $this->order,
                 'locale' => $this->locale,
+                'shipment' => $this->shipment,
             ],
         );
     }

@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Mail\OrderShipped;
 use App\Models\Order;
+use App\Models\OrderShipment;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -23,6 +24,7 @@ class SendTrackingUpdateEmail implements ShouldQueue
     public function __construct(
         public readonly Order $order,
         public readonly ?string $locale = null,
+        public readonly ?OrderShipment $shipment = null,
     ) {
         $this->onQueue('default');
     }
@@ -40,6 +42,6 @@ class SendTrackingUpdateEmail implements ShouldQueue
             return;
         }
 
-        Mail::to($toEmail)->send(new OrderShipped($this->order, $this->locale ?? $this->order->mailLocale()));
+        Mail::to($toEmail)->send(new OrderShipped($this->order, $this->locale ?? $this->order->mailLocale(), $this->shipment));
     }
 }

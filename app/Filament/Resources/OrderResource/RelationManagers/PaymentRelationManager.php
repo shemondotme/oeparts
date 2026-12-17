@@ -4,6 +4,7 @@ namespace App\Filament\Resources\OrderResource\RelationManagers;
 
 use App\Enums\PaymentGateway;
 use App\Enums\PaymentTransactionStatus;
+use App\Filament\Resources\OrderResource;
 use App\Filament\Support\AdminUi;
 use Filament\Actions;
 use Filament\Forms;
@@ -19,6 +20,12 @@ class PaymentRelationManager extends RelationManager
     protected static ?string $recordTitleAttribute = 'transaction_id';
 
     protected static bool $isReadOnly = false;
+
+    /** There is no separate 'create payments' permission: whoever may edit payments may record one. */
+    protected function getCreateAuthorizationResponse(): \Illuminate\Auth\Access\Response
+    {
+        return OrderResource::adminCan('edit payments') ? \Illuminate\Auth\Access\Response::allow() : \Illuminate\Auth\Access\Response::deny();
+    }
 
     public function form(Schema $schema): Schema
     {
@@ -108,12 +115,15 @@ class PaymentRelationManager extends RelationManager
                     ->sortable(),
             ])
             ->headerActions([
-                Actions\CreateAction::make()->label('Record a payment')->modalHeading('Record a payment'),
+                Actions\CreateAction::make()->label('Record a payment')->modalHeading('Record a payment')
+                    ->visible(fn (): bool => OrderResource::adminCan('edit payments')),
             ])
             ->recordActions([
                 Actions\EditAction::make()
+                    ->visible(fn (): bool => OrderResource::adminCan('edit payments'))
                     ->modalDescription('Correcting a payment that came through a gateway only changes this record, not the money at the gateway.'),
-                Actions\DeleteAction::make(),
+                Actions\DeleteAction::make()
+                    ->visible(fn (): bool => OrderResource::adminCan('delete payments')),
             ])
             ->defaultSort('created_at', 'desc');
     }

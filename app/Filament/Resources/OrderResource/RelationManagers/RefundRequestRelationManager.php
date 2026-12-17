@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\OrderResource\RelationManagers;
 
 use App\Enums\RefundStatus;
+use App\Filament\Resources\OrderResource;
 use App\Filament\Support\AdminUi;
 use Filament\Actions;
 use Filament\Forms;
@@ -18,6 +19,12 @@ class RefundRequestRelationManager extends RelationManager
     protected static ?string $recordTitleAttribute = 'reason';
 
     protected static bool $isReadOnly = false;
+
+    /** Refunds added by staff on behalf of the customer need 'process refunds' (the resource itself has no create page). */
+    protected function getCreateAuthorizationResponse(): \Illuminate\Auth\Access\Response
+    {
+        return OrderResource::adminCan('process refunds') ? \Illuminate\Auth\Access\Response::allow() : \Illuminate\Auth\Access\Response::deny();
+    }
 
     public function form(Schema $schema): Schema
     {
@@ -83,6 +90,7 @@ class RefundRequestRelationManager extends RelationManager
             ])
             ->headerActions([
                 Actions\CreateAction::make()
+                    ->visible(fn (): bool => OrderResource::adminCan('process refunds'))
                     ->label('Add a refund')
                     ->modalHeading('Add a refund for this order')
                     ->mutateFormDataUsing(function (array $data): array {
@@ -92,8 +100,10 @@ class RefundRequestRelationManager extends RelationManager
                     }),
             ])
             ->recordActions([
-                Actions\EditAction::make(),
-                Actions\DeleteAction::make(),
+                Actions\EditAction::make()
+                    ->visible(fn (): bool => OrderResource::adminCan('process refunds')),
+                Actions\DeleteAction::make()
+                    ->visible(fn (): bool => OrderResource::adminCan('process refunds')),
             ])
             ->defaultSort('created_at', 'desc');
     }

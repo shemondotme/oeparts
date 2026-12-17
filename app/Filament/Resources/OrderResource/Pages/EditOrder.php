@@ -10,6 +10,7 @@ use App\Filament\Resources\OrderResource\RelationManagers\OrderNotesRelationMana
 use App\Filament\Resources\OrderResource\RelationManagers\OrderStatusHistoryRelationManager;
 use App\Filament\Resources\OrderResource\RelationManagers\PaymentRelationManager;
 use App\Filament\Resources\OrderResource\RelationManagers\RefundRequestRelationManager;
+use App\Jobs\SendOrderDetailsChangedEmail;
 use App\Models\Order;
 use App\Services\OrderService;
 use Filament\Actions;
@@ -21,6 +22,14 @@ use Livewire\Attributes\On;
 class EditOrder extends EditRecord
 {
     protected static string $resource = OrderResource::class;
+
+    /** Changing any of these changes what the customer sees (and what the courier delivers to). */
+    private const CUSTOMER_FACING_FIELDS = [
+        'shipping_name', 'shipping_address_line1', 'shipping_address_line2', 'shipping_city', 'shipping_state',
+        'shipping_postal_code', 'shipping_country_code', 'customer_phone',
+        'billing_name', 'billing_address_line1', 'billing_address_line2', 'billing_city', 'billing_state',
+        'billing_postal_code', 'billing_country_code',
+    ];
 
     public function getHeading(): string
     {
@@ -54,9 +63,37 @@ class EditOrder extends EditRecord
     {
         /** @var Order $record */
         $newStatus = $data['status'] ?? null;
-        unset($data['status']);
+        $placedOn = $data['created_at'] ?? null;
+        unset($data['status'], $data['created_at']);
 
-        $record->update($data);
+        // The form already disables these fields for an admin without the permission; this is the second lock.
+        if (! OrderResource::adminCan('change order status')) {
+            $newStatus = null;
+        }
+        if (! OrderResource::adminCan('edit order amounts')) {
+            $placedOn = null;
+            unset($data['coupon_id']);
+        }
+
+        $record->fill($data);
+
+        // created_at is not mass-assignable on purpose; an admin correcting the placed date does it explicitly. The
+        // picker works to the minute, so a save that did not touch it must not shave the seconds off.
+        if (filled($placedOn)) {
+            $placed = \Illuminate\Support\Carbon::parse($placedOn);
+            if ($placed->format('Y-m-d H:i') !== $record->created_at?->format('Y-m-d H:i')) {
+                $record->created_at = $placed;
+            }
+        }
+
+        $record->save();
+
+        $couponChanged = $record->wasChanged('coupon_id');
+        $detailsChanged = $record->wasChanged(self::CUSTOMER_FACING_FIELDS);
+
+        if ($couponChanged) {
+            app(OrderService::class)->syncCouponUsage($record);
+        }
 
         if ($newStatus !== null) {
             $new = $newStatus instanceof OrderStatus ? $newStatus : OrderStatus::from((string) $newStatus);
@@ -65,6 +102,18 @@ class EditOrder extends EditRecord
                 app(OrderService::class)->overrideStatus($record, $new, 'Changed on the edit form', auth('admin')->id(), notifyCustomer: false, runSideEffects: true);
             }
         }
+
+        if ($detailsChanged && ($this->data['notify_details_changed'] ?? false)) {
+            if (filled($record->recipientEmail())) {
+                SendOrderDetailsChangedEmail::dispatch($record);
+                Notification::make()->title('The customer was emailed the new details')->success()->send();
+            } else {
+                Notification::make()->title('No email sent')->body('This order has no customer email address.')->warning()->send();
+            }
+        }
+
+        // The toggle is a one-off: do not leave it switched on for the next save.
+        $this->data['notify_details_changed'] = false;
 
         return $record;
     }
@@ -88,6 +137,7 @@ class EditOrder extends EditRecord
                 ->label('Recalculate totals')
                 ->icon('heroicon-o-calculator')
                 ->color('gray')
+                ->visible(fn (): bool => OrderResource::adminCan('edit order amounts'))
                 ->tooltip('Fill subtotal, discount, shipping, VAT and total from the items, destination, shipping method and coupon shown in the form. Nothing is saved until you press Save changes.')
                 ->action(function (): void {
                     $data = $this->data;
@@ -115,7 +165,7 @@ class EditOrder extends EditRecord
             Actions\ViewAction::make()
                 ->label('View Order')
                 ->color('gray'),
-            Actions\RestoreAction::make(),
+            Actions\RestoreAction::make()->visible(fn (): bool => $this->getRecord()->trashed() && OrderResource::adminCan('delete orders')),
             Actions\ActionGroup::make([
                 Actions\DeleteAction::make()
                     ->modalHeading('Delete Order')
@@ -135,6 +185,7 @@ class EditOrder extends EditRecord
     {
         return [
             OrderItemsRelationManager::class,
+            \App\Filament\Resources\OrderResource\RelationManagers\OrderShipmentsRelationManager::class,
             PaymentRelationManager::class,
             RefundRequestRelationManager::class,
             OrderNotesRelationManager::class,

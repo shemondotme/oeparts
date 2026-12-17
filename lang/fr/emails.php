@@ -127,6 +127,15 @@ return [
         'track_package' => 'Suivre le Colis',
         'view_order' => 'Voir la Commande',
     ],
+    'order_details_changed' => [
+        'subject' => 'Les informations de livraison de votre commande :order_number ont été mises à jour',
+        'label' => 'COMMANDE · DONNÉES MISES À JOUR',
+        'title' => 'Les détails de votre commande ont été mis à jour',
+        'body' => 'Les informations de livraison et de facturation de votre commande **:order_number** ont été mises à jour. Veuillez vérifier qu\'elles sont correctes.',
+        'delivery' => 'Adresse de livraison',
+        'billing' => 'Adresse de facturation',
+        'wrong' => 'Si quelque chose est incorrect, répondez à cet e-mail et nous le corrigerons avant l\'expédition du colis.',
+    ],
     'password_reset' => [
         'subject' => 'Réinitialiser votre mot de passe',
         'headline' => 'Réinitialiser Votre Mot de Passe',

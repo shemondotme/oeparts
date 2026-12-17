@@ -203,7 +203,7 @@ final class GroupRegistry
             new Group(GroupKey::Customers, true, ['users', 'user_addresses', 'contact_messages', 'part_inquiries']),
 
             new Group(GroupKey::Sales, true, [
-                'orders', 'order_items', 'order_notes', 'order_status_history', 'payments', 'refund_requests', 'coupons', 'coupon_usages',
+                'orders', 'order_items', 'order_notes', 'order_status_history', 'order_shipments', 'order_shipment_items', 'payments', 'refund_requests', 'coupons', 'coupon_usages',
             ]),
 
             new Group(GroupKey::SalesFiles, true, [], files: $roots('local:payment-proofs', 'local:refund-images'), requires: [GroupKey::Sales]),
