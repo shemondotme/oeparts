@@ -73,6 +73,16 @@
             </a>
         @endif
 
+        @if(!empty($payUrl))
+            <a href="{{ $payUrl }}"
+               class="inline-flex items-center gap-2 px-4 py-2.5 bg-amber text-ink border border-amber
+                      font-mono text-[11px] font-bold tracking-[0.22em] uppercase
+                      hover:bg-ivory hover:border-ivory transition-colors">
+                <x-heroicon-s-lock-closed class="w-4 h-4" />
+                {{ __('payment_link.pay_now') }}
+            </a>
+        @endif
+
         @if(in_array($statusValue, ['pending', 'paid', 'processing']))
             <form method="POST"
                   action="{{ route('frontend.account.order.cancel', ['lang' => $lang, 'order' => $order]) }}"

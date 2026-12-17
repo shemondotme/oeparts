@@ -27,7 +27,7 @@ class TargetRegistry
      */
     public const NEVER_PRUNE = [
         'orders', 'order_items', 'order_status_history', 'invoices', 'custom_invoices',
-        'custom_invoice_payments', 'payments', 'payment_transactions', 'refund_requests',
+        'custom_invoice_payments', 'payments', 'payment_transactions', 'payment_links', 'payment_link_attempts', 'refund_requests',
         'users', 'admins', 'products', 'product_images', 'manufacturers', 'car_models',
         'coupons', 'coupon_usages', 'carts', 'cart_items', 'settings', 'migrations',
         'roles', 'permissions', 'model_has_roles', 'model_has_permissions', 'role_has_permissions',

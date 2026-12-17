@@ -20,6 +20,8 @@ use App\Models\OrderStatusHistory;
 use App\Models\Payment;
 use App\Services\OrderService;
 use App\Services\PaymentService;
+use App\Services\Payments\PaymentLinkService;
+use App\Services\Payments\PayseraGateway;
 use Filament\Actions;
 use Filament\Forms;
 use Filament\Infolists\Components\RepeatableEntry;
@@ -56,6 +58,16 @@ class ViewOrder extends ViewRecord
         $record = $this->getRecord();
 
         return $record->recipientEmail();
+    }
+
+    /** An unpaid, still-open order can be paid through a link (and only where Paysera can really be reached). */
+    private function canIssuePaymentLink(): bool
+    {
+        $record = $this->getRecord();
+
+        return $record->payment_status !== PaymentStatus::Paid
+            && ! in_array($record->status, [OrderStatus::Cancelled, OrderStatus::Refunded], true)
+            && app(PayseraGateway::class)->isReady();
     }
 
     private function addOrderNote(string $note): void
@@ -221,6 +233,62 @@ class ViewOrder extends ViewRecord
                         $this->dispatch('$refresh');
                     }),
                 OrderResource::makeSendTrackingAction(),
+                Actions\Action::make('sendPaymentLink')
+                    ->label('Send Payment Link')
+                    ->icon('heroicon-o-credit-card')
+                    ->color('info')
+                    ->authorize('update')
+                    ->visible(fn (): bool => $this->canIssuePaymentLink())
+                    ->modalHeading('Send a payment link')
+                    ->modalDescription(fn (): string => 'Emails the customer a secure link to pay '.format_price($this->getRecord()->grand_total, settings('general.currency', 'EUR')).' for this order.')
+                    ->modalSubmitActionLabel('Send link')
+                    ->schema([
+                        Forms\Components\TextInput::make('email')
+                            ->label('Send to')
+                            ->email()
+                            ->required()
+                            ->default(fn (): ?string => $this->customerEmail()),
+                        Forms\Components\Textarea::make('message')
+                            ->label('Personal note (optional)')
+                            ->rows(3)
+                            ->maxLength(1000),
+                    ])
+                    ->action(function (array $data): void {
+                        try {
+                            $service = app(PaymentLinkService::class);
+                            $link = $service->issueForOrder($this->getRecord(), auth('admin')->id());
+                            $service->email($link, $data['email'], $data['message'] ?? null);
+                        } catch (\Throwable $e) {
+                            Notification::make()->title('Payment link not sent')->body($e->getMessage())->danger()->send();
+
+                            return;
+                        }
+
+                        $this->addOrderNote("Payment link emailed to {$data['email']}.");
+
+                        Notification::make()->title('Payment link sent')->body("Emailed to {$data['email']}.")->success()->send();
+                        $this->dispatch('$refresh');
+                    }),
+                Actions\Action::make('copyPaymentLink')
+                    ->label('Copy Payment Link')
+                    ->icon('heroicon-o-link')
+                    ->color('gray')
+                    ->authorize('update')
+                    ->visible(fn (): bool => $this->canIssuePaymentLink())
+                    ->action(function (): void {
+                        try {
+                            $service = app(PaymentLinkService::class);
+                            $url = $service->url($service->issueForOrder($this->getRecord(), auth('admin')->id()));
+                        } catch (\Throwable $e) {
+                            Notification::make()->title('No payment link')->body($e->getMessage())->danger()->send();
+
+                            return;
+                        }
+
+                        $this->js('window.navigator.clipboard.writeText('.Js::from($url).')');
+
+                        Notification::make()->title('Payment link copied')->body($url)->success()->send();
+                    }),
                 Actions\Action::make('printPackingSlip')
                     ->label('Print Packing Slip')
                     ->icon('heroicon-o-clipboard-document-list')

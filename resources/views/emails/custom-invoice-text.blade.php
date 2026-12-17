@@ -38,9 +38,9 @@
 @endif
 {{ $mt('payment_reference') }}: {{ $invoice->invoice_number }}
 @endif
-@if($documentType->requestsPayment() && $invoice->payment_method === \App\Enums\InvoicePaymentMethod::PaymentLink && $invoice->payment_link_url)
+@if($documentType->requestsPayment() && $invoice->payment_method === \App\Enums\InvoicePaymentMethod::PaymentLink && $invoice->onlinePayUrl())
 
-{{ ucfirst(mb_strtolower($mt('mail_pay_online'))) }}: {{ $invoice->payment_link_url }}
+{{ ucfirst(mb_strtolower($mt('mail_pay_online'))) }}: {{ $invoice->onlinePayUrl() }}
 @endif
 @if($documentType->requestsPayment() && $invoice->payment_method !== \App\Enums\InvoicePaymentMethod::None && filled($invoice->payment_instructions))
 

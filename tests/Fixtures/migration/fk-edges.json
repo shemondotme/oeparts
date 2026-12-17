@@ -63,6 +63,8 @@
         "pages.created_by->admins.id:strong",
         "pages.featured_image_id->media_files.id:weak",
         "part_inquiries.failed_search_log_id->failed_search_logs.id:weak",
+        "payment_link_attempts.payment_link_id->payment_links.id:strong",
+        "payment_links.created_by->admins.id:weak",
         "payments.order_id->orders.id:strong",
         "product_car_models.car_model_id->car_models.id:strong",
         "product_car_models.product_id->products.id:strong",

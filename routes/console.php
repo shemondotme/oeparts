@@ -94,6 +94,11 @@ Schedule::command('oeparts:orders:auto-complete')->dailyAt('02:30')->withoutOver
 // a slow sweep cannot race the next one into a double-cancel.
 Schedule::command('oeparts:orders:expire-unpaid')->hourly()->withoutOverlapping();
 
+// One payment reminder per unpaid order, a few hours (Settings → Orders Policy) before the sweep above would
+// cancel it: a "Pay now" button for card/Paysera orders, the bank details for bank-transfer ones. Hourly, like
+// the sweep; each order is claimed before it is emailed, so a run can never remind twice.
+Schedule::command('oeparts:orders:remind-unpaid')->hourlyAt(30)->withoutOverlapping();
+
 // Backup Engine (Module 21) — daily full encrypted backup + GFS prune.
 // Supersedes the old db:backup / mysqldump command (kept for now, no longer scheduled).
 Schedule::command('oeparts:backup --trigger=scheduled')

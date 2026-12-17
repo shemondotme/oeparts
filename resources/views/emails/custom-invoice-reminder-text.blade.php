@@ -26,9 +26,9 @@
 @endif
 {{ $mt('payment_reference') }}: {{ $invoice->invoice_number }}
 @endif
-@if($invoice->payment_method === \App\Enums\InvoicePaymentMethod::PaymentLink && $invoice->payment_link_url)
+@if($invoice->payment_method === \App\Enums\InvoicePaymentMethod::PaymentLink && $invoice->onlinePayUrl())
 
-{{ ucfirst(mb_strtolower($mt('mail_pay_online'))) }}: {{ $invoice->payment_link_url }}
+{{ ucfirst(mb_strtolower($mt('mail_pay_online'))) }}: {{ $invoice->onlinePayUrl() }}
 @endif
 
 {{ $mt('reminder_attached_again', ['email' => company_contact_email()]) }}

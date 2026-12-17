@@ -15,6 +15,7 @@ use App\Models\Product;
 use App\Services\CustomInvoiceService;
 use App\Services\InvoiceCalculator;
 use App\Services\InvoiceService;
+use App\Services\Payments\PaymentLinkService;
 use Filament\Actions;
 use Filament\Forms;
 use Filament\Notifications\Notification;
@@ -28,6 +29,7 @@ use Filament\Tables\Table;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Js;
 use Livewire\Component;
 
 class CustomInvoiceResource extends Resource
@@ -407,10 +409,9 @@ class CustomInvoiceResource extends Resource
                             ->label('Online payment link')
                             ->url()
                             ->maxLength(500)
-                            ->placeholder('https://…')
-                            ->helperText('A payment page you created at your payment provider for this invoice.')
-                            ->visible(fn (Get $get): bool => self::methodValue($get('payment_method')) === 'payment_link')
-                            ->required(fn (Get $get): bool => self::methodValue($get('payment_method')) === 'payment_link'),
+                            ->placeholder('Leave empty to create a secure payment link automatically')
+                            ->helperText('Leave this empty and a secure payment link (cards, Apple Pay, Google Pay) is created for the balance still due when the document is emailed; it is then also in the PDF and every reminder, and the payment is booked on the invoice by itself. Or paste a payment page you made elsewhere: that address is used as it is and payments must be recorded by hand.')
+                            ->visible(fn (Get $get): bool => self::methodValue($get('payment_method')) === 'payment_link'),
                         Forms\Components\Textarea::make('payment_instructions')
                             ->label('Extra payment instructions')
                             ->rows(3)
@@ -571,6 +572,7 @@ class CustomInvoiceResource extends Resource
                     static::makeSendAction(),
                     static::makeRecordPaymentAction(),
                     static::makeReminderAction(),
+                    static::makeCopyPayLinkAction(),
                     static::makeAcceptAction(),
                     static::makeDeclineAction(),
                     static::makeMarkPaidAction(),
@@ -765,6 +767,39 @@ class CustomInvoiceResource extends Resource
                 }
 
                 Notification::make()->title('Reminder sent')->body("Emailed to {$record->client_email}.")->success()->send();
+            });
+    }
+
+    /**
+     * Copy the client's payment link for what is still due on this document (created if it has none yet), to
+     * paste into a chat or an email of your own. Only where the document is set to "Online payment link" with no
+     * address pasted by hand — a pasted address is the admin's own to copy.
+     */
+    public static function makeCopyPayLinkAction(): Actions\Action
+    {
+        return Actions\Action::make('copyPayLink')
+            ->label('Copy payment link')
+            ->icon('heroicon-o-link')
+            ->color('gray')
+            ->authorize('update')
+            ->visible(fn (CustomInvoice $record): bool => $record->document_type->requestsPayment()
+                && $record->payment_method === InvoicePaymentMethod::PaymentLink
+                && blank($record->payment_link_url)
+                && in_array($record->status, [CustomInvoiceStatus::Draft, CustomInvoiceStatus::Sent, CustomInvoiceStatus::PartiallyPaid], true))
+            ->action(function (CustomInvoice $record, Component $livewire): void {
+                $service = app(PaymentLinkService::class);
+
+                try {
+                    $url = $service->url($service->issueForInvoice($record, auth('admin')->id()));
+                } catch (\Throwable $e) {
+                    Notification::make()->title('No payment link')->body($e->getMessage())->danger()->send();
+
+                    return;
+                }
+
+                $livewire->js('window.navigator.clipboard.writeText('.Js::from($url).')');
+
+                Notification::make()->title('Payment link copied')->body($url)->success()->send();
             });
     }
 

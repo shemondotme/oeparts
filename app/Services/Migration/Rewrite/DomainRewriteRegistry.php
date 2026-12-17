@@ -79,6 +79,8 @@ class DomainRewriteRegistry
         return [
             // ---- history that must stay as it was written ---------------------------------------------------
             'payments.gateway_response' => [$history, "The gateway's own answer, kept exactly as received."],
+            'payment_links.description' => [$history, 'What the link was issued for, as it was written.'],
+            'payment_link_attempts.payment_url' => [$history, "The payment provider's hosted page, not an address of this site."],
             'orders.customer_note' => [$history, 'What the customer wrote at the time.'],
             'order_notes.note' => [$history, 'A staff note about what happened.'],
             'order_status_history.note' => [$history, 'The record of a status change.'],
@@ -153,6 +155,7 @@ class DomainRewriteRegistry
             'email.smtp_host' => [SettingAction::Ignore, 'The mail server, not the site.'],
             'appearance.custom_css_enabled' => [SettingAction::Ignore, 'A switch, not CSS.'],
             'security.inquiry_max_per_email' => [SettingAction::Ignore, 'A number.'],
+            'orders.payment_link_validity_days' => [SettingAction::Ignore, 'A number of days, not an address.'],
             'cleanup.*_email_logs' => [SettingAction::Ignore, 'A retention number or a switch for the email log, not an address.'],
         ];
     }

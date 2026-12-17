@@ -9,6 +9,7 @@ use App\Mail\CustomInvoiceMail;
 use App\Mail\CustomInvoiceReminderMail;
 use App\Models\CustomInvoice;
 use App\Models\CustomInvoicePayment;
+use App\Services\Payments\PaymentLinkService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
@@ -69,6 +70,12 @@ class CustomInvoiceService
      */
     public function viewData(CustomInvoice $invoice): array
     {
+        // A document that is already out with the client carries its pay link in the PDF; a draft being
+        // previewed must not create one (its amount may still change).
+        if (in_array($invoice->status, [CustomInvoiceStatus::Sent, CustomInvoiceStatus::PartiallyPaid], true)) {
+            $this->ensurePayLink($invoice);
+        }
+
         $documentType = $invoice->document_type;
         $locale = $this->languageOf($invoice);
 
@@ -132,6 +139,9 @@ class CustomInvoiceService
             $bcc = $clean([...$bcc, $self]);
         }
 
+        // The payment link must exist before the PDF is drawn: a draft is still "draft" at this point.
+        $this->ensurePayLink($invoice);
+
         $pending = Mail::to($invoice->client_email);
         if ($cc !== []) {
             $pending->cc($cc);
@@ -141,10 +151,41 @@ class CustomInvoiceService
         }
         $pending->send(new CustomInvoiceMail($invoice, $this->pdf($invoice)->output(), filled($options['message'] ?? null) ? trim((string) $options['message']) : null));
 
+        $this->countPayLinkDelivery($invoice);
+
         $invoice->forceFill([
             'sent_at' => now(),
             'status' => $invoice->status === CustomInvoiceStatus::Draft ? CustomInvoiceStatus::Sent : $invoice->status,
         ])->save();
+    }
+
+    /**
+     * Make sure a document that asks to be paid "online" has a payment link to put in its PDF and emails. A URL
+     * the admin pasted by hand always wins and is never replaced. Failing to make one only means the email goes
+     * out without a link (the payment details on the PDF are unaffected), so it never blocks sending.
+     */
+    public function ensurePayLink(CustomInvoice $invoice): void
+    {
+        if ($invoice->payment_method !== InvoicePaymentMethod::PaymentLink
+            || filled($invoice->payment_link_url)
+            || ! $invoice->document_type->requestsPayment()
+            || in_array($invoice->status, [CustomInvoiceStatus::Paid, CustomInvoiceStatus::Cancelled], true)) {
+            return;
+        }
+
+        try {
+            app(PaymentLinkService::class)->issueForInvoice($invoice, auth('admin')->id());
+        } catch (\Throwable $e) {
+            Log::warning('Payment link for a custom invoice could not be created', ['invoice' => $invoice->invoice_number, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /** The email just went out with our payment link in it: count that delivery on the link. */
+    private function countPayLinkDelivery(CustomInvoice $invoice): void
+    {
+        if ($invoice->payment_method === InvoicePaymentMethod::PaymentLink && blank($invoice->payment_link_url)) {
+            app(PaymentLinkService::class)->recordSentForInvoice($invoice);
+        }
     }
 
     /** Mark the whole remaining balance as received today (a payment record is kept). */
@@ -291,7 +332,11 @@ class CustomInvoiceService
             throw new \RuntimeException('This document has no client email address.');
         }
 
+        $this->ensurePayLink($invoice);
+
         Mail::to($invoice->client_email)->send(new CustomInvoiceReminderMail($invoice, $this->pdf($invoice)->output()));
+
+        $this->countPayLinkDelivery($invoice);
 
         $invoice->forceFill([
             'reminder_count' => $invoice->reminder_count + 1,

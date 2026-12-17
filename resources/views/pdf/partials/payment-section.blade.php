@@ -9,10 +9,10 @@
 @if(! $isPaid && $method !== 'none')
     @if($method === 'bank_transfer')
         @include('pdf.partials.bank-details', ['bank' => $bank ?? null, 'paymentReference' => $invoice->invoice_number, 'docLocale' => $docLocale ?? 'en'])
-    @elseif($method === 'payment_link' && $invoice->payment_link_url)
+    @elseif($method === 'payment_link' && $invoice->onlinePayUrl())
         <table class="pay">
             <tr class="pay-head"><td>{{ $pt('payment_online') }}</td></tr>
-            <tr><td>{{ $pt('pay_online_text') }}<div class="value" style="margin-top: 4px; word-break: break-all;">{{ $invoice->payment_link_url }}</div></td></tr>
+            <tr><td>{{ $pt('pay_online_text') }}<div class="value" style="margin-top: 4px; word-break: break-all;">{{ $invoice->onlinePayUrl() }}</div></td></tr>
             <tr><td class="pay-note">{{ $pt('pay_online_ref', ['number' => $invoice->invoice_number]) }}</td></tr>
         </table>
     @elseif($method === 'cash')

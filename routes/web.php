@@ -38,6 +38,7 @@ use App\Http\Controllers\Frontend\ManufacturerController;
 use App\Http\Controllers\Frontend\NewsletterController;
 use App\Http\Controllers\Frontend\PageController;
 use App\Http\Controllers\Frontend\PartInquiryController;
+use App\Http\Controllers\Frontend\PaymentLinkController;
 use App\Http\Controllers\Frontend\ProductReviewController;
 use App\Http\Controllers\Frontend\ResetPasswordController;
 use App\Http\Controllers\Frontend\SearchController;
@@ -326,6 +327,12 @@ Route::prefix('{lang}')
             Route::get('/{order}/success', [CheckoutController::class, 'paymentSuccess'])->name('frontend.checkout.payment.success');
             Route::get('/{order}/failed', [CheckoutController::class, 'paymentFailed'])->name('frontend.checkout.payment.failed');
         });
+
+        // Payment links: the emailed pay address of an order, an invoice or a free amount. The signed token in the
+        // URL is the proof of entitlement, so no login or session ownership (see PaymentLinkController).
+        Route::get('/pay/{token}', [PaymentLinkController::class, 'show'])->middleware('throttle:30,1')->name('frontend.pay.show');
+        Route::post('/pay/{token}', [PaymentLinkController::class, 'start'])->middleware('throttle:10,1')->name('frontend.pay.start');
+        Route::get('/pay/{token}/done', [PaymentLinkController::class, 'done'])->middleware('throttle:30,1')->name('frontend.pay.done');
 
         // Coupon AJAX (inside the existing lang prefix group, auth not required)
         Route::post('/coupon/apply', [CouponAjaxController::class, 'apply'])->name('frontend.coupon.apply');

@@ -69,11 +69,11 @@
         </tr>
         @endif
 
-        @if($invoice->payment_method === \App\Enums\InvoicePaymentMethod::PaymentLink && $invoice->payment_link_url)
+        @if($invoice->payment_method === \App\Enums\InvoicePaymentMethod::PaymentLink && $invoice->onlinePayUrl())
         <tr>
             <td style="padding-bottom: 24px;">
                 <p class="spec-label" style="margin: 0 0 10px 0; color: #4E5A74;">{{ $mt('mail_pay_online') }}</p>
-                <p style="margin: 0; font-size: 14px;"><a href="{{ $invoice->payment_link_url }}" style="color: #9A5A00;">{{ $invoice->payment_link_url }}</a></p>
+                <p style="margin: 0; font-size: 14px;"><a href="{{ $invoice->onlinePayUrl() }}" style="color: #9A5A00;">{{ $invoice->onlinePayUrl() }}</a></p>
             </td>
         </tr>
         @endif

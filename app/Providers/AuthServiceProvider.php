@@ -37,6 +37,7 @@ use App\Models\Order;
 use App\Models\Page;
 use App\Models\PartInquiry;
 use App\Models\Payment;
+use App\Models\PaymentLink;
 use App\Models\Product;
 use App\Models\Redirect;
 use App\Models\RefundRequest;
@@ -78,6 +79,7 @@ use App\Policies\NotFoundLogPolicy;
 use App\Policies\OrderPolicy;
 use App\Policies\PagePolicy;
 use App\Policies\PartInquiryPolicy;
+use App\Policies\PaymentLinkPolicy;
 use App\Policies\PaymentPolicy;
 use App\Policies\ProductPolicy;
 use App\Policies\RedirectPolicy;
@@ -130,6 +132,7 @@ class AuthServiceProvider extends ServiceProvider
         Page::class => PagePolicy::class,
         PartInquiry::class => PartInquiryPolicy::class,
         Payment::class => PaymentPolicy::class,
+        PaymentLink::class => PaymentLinkPolicy::class,
         Product::class => ProductPolicy::class,
         Redirect::class => RedirectPolicy::class,
         RefundRequest::class => RefundRequestPolicy::class,

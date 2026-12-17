@@ -14,9 +14,9 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Services\Instance\Capability;
 use App\Services\Instance\SafeMode;
+use App\Services\Payments\PaymentLinkService;
+use App\Services\Payments\PayseraGateway;
 use App\Support\Payments\PayseraWebhookEvent;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -41,12 +41,9 @@ class PaymentService
 
     private const AIRWALLEX_API_BASE_LIVE = 'https://api.airwallex.com/api/v1';
 
-    // Paysera's docs list a single base URL for both sandbox and live —
-    // environment is distinguished only by which client_id/client_secret
-    // pair is configured, not by a different host.
-    private const PAYSERA_API_BASE = 'https://api.paysera.com';
-
-    private const PAYSERA_TOKEN_URL = 'https://api.paysera.com/auth/realms/Paysera/protocol/openid-connect/token';
+    // Paysera's base URL and OAuth endpoint live in PayseraGateway (one URL for sandbox and live —
+    // the environment is distinguished only by the client_id/client_secret pair).
+    private const PAYSERA_API_BASE = PayseraGateway::API_BASE;
 
     public function __construct(
         private SettingsService $settings,
@@ -461,143 +458,34 @@ class PaymentService
     /**
      * Create a Paysera order + payment link for an order.
      *
-     * Checkout Modern is a two-step flow (unlike Airwallex's single payment
-     * intent): POST /orders first, then POST /payment-links against the
-     * returned order_id. Returns the payment_URL the customer is redirected
-     * to (Paysera hosts the actual card form — no client-side SDK/iframe
-     * needed, unlike Airwallex's Drop-in element).
+     * Checkout Modern is a two-step flow (unlike Airwallex's single payment intent): POST /orders first, then
+     * POST /payment-links against the returned order_id. Returns the payment_URL the customer is redirected to
+     * (Paysera hosts the actual card form — no client-side SDK/iframe needed, unlike Airwallex's Drop-in
+     * element). The HTTP work lives in PayseraGateway, shared with PaymentLinkService.
      */
     public function createPayseraPaymentLink(Order $order, ?string $wallet = null): array
     {
-        // Paysera has no sandbox host (see PAYSERA_API_BASE): a copy of the shop must not reach it at all.
-        app(SafeMode::class)->assertPaymentAllowed(Capability::UsePaysera);
+        $gateway = app(PayseraGateway::class);
 
-        $clientId = $this->settings->get('payment.paysera_client_id', '');
-        $clientSecret = $this->settings->get('payment.paysera_client_secret', '');
-
-        if (empty($clientId) || empty($clientSecret)) {
-            throw new \RuntimeException('Paysera credentials not configured.');
-        }
-
-        // Paysera expects amounts in minor currency units (cents for EUR),
-        // same convention as Airwallex above.
-        $amountMinorUnits = (int) bcmul($order->grand_total, '100', 0);
+        // Paysera has no sandbox host: a copy of the shop must not reach it at all. Checked (with the
+        // credentials) before the try block, so these two failures keep their own message.
+        $gateway->assertUsable();
 
         try {
-            $token = $this->payseraAuthToken($clientId, $clientSecret);
-
-            $orderResponse = Http::withToken($token)
-                ->timeout(15)->retry(3, 1000)
-                ->post(self::PAYSERA_API_BASE.'/merchant-order/integration/v1/orders', [
-                    'redirect_urls' => [
-                        'success_url' => route('frontend.checkout.thank-you', [
-                            'lang' => app()->getLocale(),
-                            'order' => $order->order_number,
-                        ]),
-                        'failure_url' => route('frontend.checkout.payment.failed', [
-                            'lang' => app()->getLocale(),
-                            'order' => $order->order_number,
-                        ]),
-                        'callback_url' => route('webhooks.paysera'),
-                    ],
-                    'purchase' => [
-                        'reference' => $order->order_number,
-                        'amount' => $amountMinorUnits,
-                        'currency' => settings('general.currency', 'EUR'),
-                    ],
-                ]);
-
-            $orderData = $orderResponse->json();
-
-            // Paysera's own docs are inconsistent about the identifier's key:
-            // the response schema lists `id` (UUID) while their PHP sample reads
-            // `$order['order_id']`. Accept either rather than fail every payment
-            // on whichever one the API really returns.
-            $payseraOrderId = is_array($orderData) ? ($orderData['order_id'] ?? $orderData['id'] ?? null) : null;
-
-            if (! $orderResponse->successful() || ! $payseraOrderId) {
-                Log::error('Paysera order creation failed', [
-                    'order_id' => $order->id,
-                    'response' => $orderData,
-                ]);
-                throw new \RuntimeException('Failed to create Paysera order.');
-            }
-
-            $linkPayload = [
-                'order_id' => $payseraOrderId,
-                'name' => 'Order #'.$order->order_number,
-                'experience' => [
-                    'language' => $this->payseraLanguage(app()->getLocale()),
-                ],
-                'purchase' => [
-                    'amount' => $amountMinorUnits,
-                ],
-                'payer_information' => array_filter([
-                    'email' => $order->guest_email ?? $order->user?->email,
-                ]),
-            ];
-
-            // Apple Pay / Google Pay are Paysera payment methods (keys `apple-pay`,
-            // `google-pay`); `payment_details.key` pre-selects one and skips Paysera's
-            // method-selection screen. It is only a preference: Paysera answers a
-            // validation error when the method is not enabled for this project (they
-            // need the merchant's MCC / a card agreement, and never offer wallets in
-            // test mode), so that case falls back to the normal hosted page below.
-            $walletKey = $this->payseraWalletKey($wallet);
-            if ($walletKey !== null) {
-                $linkPayload['payment_details'] = ['key' => $walletKey];
-            }
-
-            // Retry only what is worth retrying (a dropped connection, a 5xx) — and hand
-            // a 4xx back as a response instead of throwing: a "method not available"
-            // answer must reach the fallback below, not be retried three times.
-            $sendLink = fn (array $payload) => Http::withToken($token)
-                ->timeout(15)
-                ->retry(
-                    3,
-                    1000,
-                    fn ($e) => $e instanceof ConnectionException
-                        || ($e instanceof RequestException && $e->response->serverError()),
-                    throw: false,
-                )
-                ->post(self::PAYSERA_API_BASE.'/checkout-payment-link/integration/v1/payment-links', $payload);
-
-            $linkResponse = $sendLink($linkPayload);
-
-            if ($walletKey !== null && $linkResponse->failed() && $linkResponse->status() < 500) {
-                Log::warning('Paysera rejected the pre-selected wallet — falling back to the normal payment page', [
-                    'order_id' => $order->id,
-                    'wallet' => $walletKey,
-                    'status' => $linkResponse->status(),
-                    'response' => $linkResponse->json(),
-                ]);
-
-                unset($linkPayload['payment_details']);
-                $linkResponse = $sendLink($linkPayload);
-            }
-
-            $linkData = $linkResponse->json();
-
-            if (! $linkResponse->successful() || ! isset($linkData['payment_URL'])) {
-                Log::error('Paysera payment link creation failed', [
-                    'order_id' => $order->id,
-                    'response' => $linkData,
-                ]);
-                throw new \RuntimeException('Failed to create Paysera payment link.');
-            }
+            $hosted = $gateway->createHostedLink($this->payseraParamsForOrder($order, $wallet));
 
             $payment = Payment::create([
                 'order_id' => $order->id,
                 'gateway' => PaymentGateway::Paysera,
-                'transaction_id' => $payseraOrderId,
+                'transaction_id' => $hosted['order_id'],
                 'status' => PaymentTransactionStatus::Pending,
                 'amount' => $order->grand_total,
-                'gateway_response' => ['order' => $orderData, 'link' => $linkData],
+                'gateway_response' => ['order' => $hosted['order'], 'link' => $hosted['link']],
             ]);
 
             return [
-                'payment_url' => $linkData['payment_URL'],
-                'order_id' => $payseraOrderId,
+                'payment_url' => $hosted['payment_url'],
+                'order_id' => $hosted['order_id'],
                 'payment_id' => $payment->id,
             ];
         } catch (\Exception $e) {
@@ -610,62 +498,35 @@ class PaymentService
     }
 
     /**
-     * The Paysera payment-method key for a wallet the customer picked — only if
-     * the admin switched that wallet on. Anything else means "let Paysera show
-     * its normal method list".
+     * What PayseraGateway needs to open a hosted payment for a storefront order. Paysera expects amounts in
+     * minor currency units (cents for EUR), same convention as Airwallex above.
+     *
+     * @return array<string, mixed>
      */
-    private function payseraWalletKey(?string $wallet): ?string
+    private function payseraParamsForOrder(Order $order, ?string $wallet): array
     {
-        $setting = match ($wallet) {
-            'apple-pay' => 'checkout.paysera_apple_pay_enabled',
-            'google-pay' => 'checkout.paysera_google_pay_enabled',
-            default => null,
-        };
+        $locale = app()->getLocale();
 
-        if ($setting === null || ! filter_var($this->settings->get($setting, false), FILTER_VALIDATE_BOOLEAN)) {
-            return null;
-        }
-
-        return $wallet;
+        return [
+            'reference' => $order->order_number,
+            'amount_minor' => (int) bcmul($order->grand_total, '100', 0),
+            'currency' => settings('general.currency', 'EUR'),
+            'name' => 'Order #'.$order->order_number,
+            'locale' => $locale,
+            'email' => $order->guest_email ?? $order->user?->email,
+            'wallet' => $wallet,
+            'success_url' => route('frontend.checkout.thank-you', ['lang' => $locale, 'order' => $order->order_number]),
+            'failure_url' => route('frontend.checkout.payment.failed', ['lang' => $locale, 'order' => $order->order_number]),
+            'log' => ['order_id' => $order->id],
+        ];
     }
 
     /**
-     * `experience.language` is REQUIRED on a Paysera payment link, and their
-     * docs only document ISO 639-1 codes with "en" and "lt" as the examples —
-     * they never enumerate the supported set. This site also serves de/fr/es;
-     * sending one Paysera doesn't recognise risks a 422 that blocks the whole
-     * payment, while falling back to English merely shows the hosted page in
-     * English. Extend the list once a code is confirmed against Paysera.
-     */
-    private function payseraLanguage(string $locale): string
-    {
-        return in_array($locale, ['en', 'lt'], true) ? $locale : 'en';
-    }
-
-    /**
-     * Exchange the configured Client ID / Secret for a bearer token via
-     * Paysera's OAuth2 client-credentials flow. Tokens last 3600s per
-     * Paysera's docs (no refresh token issued); cached for 55 minutes to
-     * stay safely inside that expiry while avoiding a token round trip on
-     * every checkout.
+     * Exchange the configured Client ID / Secret for a bearer token (see PayseraGateway::authTokenFor()).
      */
     private function payseraAuthToken(string $clientId, string $clientSecret): string
     {
-        $cacheKey = 'paysera_auth_token:'.md5($clientId.$clientSecret);
-
-        return Cache::remember($cacheKey, now()->addMinutes(55), function () use ($clientId, $clientSecret) {
-            $response = Http::asForm()->timeout(15)->post(self::PAYSERA_TOKEN_URL, [
-                'grant_type' => 'client_credentials',
-                'client_id' => $clientId,
-                'client_secret' => $clientSecret,
-            ]);
-
-            if (! $response->successful() || ! $response->json('access_token')) {
-                throw new \RuntimeException('Paysera authentication failed: HTTP '.$response->status());
-            }
-
-            return $response->json('access_token');
-        });
+        return app(PayseraGateway::class)->authTokenFor($clientId, $clientSecret);
     }
 
     /**
@@ -816,6 +677,11 @@ class PaymentService
             ->first();
 
         if (! $payment) {
+            // Not a storefront order's payment: it may be the attempt of a payment link for an invoice or a free amount.
+            if (app(PaymentLinkService::class)->handlePaid($event, $webhookData)) {
+                return;
+            }
+
             Log::error('Payment not found for Paysera webhook', ['paysera_order_id' => $event->payseraOrderId]);
             throw new \RuntimeException('Payment not found');
         }
@@ -889,6 +755,9 @@ class PaymentService
 
             PaymentReceived::dispatch($order, $payment);
 
+            // The same payment may have been made through a payment link for this order.
+            app(PaymentLinkService::class)->markPaidByPayseraOrder((string) $event->payseraOrderId, (string) $payment->amount);
+
             Log::info('Paysera payment processed successfully', [
                 'order_id' => $order->id,
                 'payment_id' => $payment->id,
@@ -913,6 +782,9 @@ class PaymentService
             ->first();
 
         if (! $payment) {
+            // Not an order's payment: it may be the attempt of a payment link for an invoice or a free amount.
+            app(PaymentLinkService::class)->handleCanceled($event);
+
             return;
         }
 
@@ -934,6 +806,8 @@ class PaymentService
                 'payment_status' => PaymentStatus::Failed,
             ]);
         });
+
+        app(PaymentLinkService::class)->handleCanceled($event);
 
         Log::warning('Paysera payment failed via webhook', [
             'order_id' => $payment->order_id,

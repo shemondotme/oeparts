@@ -300,6 +300,23 @@ class StoreOperationsSettings extends SettingsPage
                             ->helperText('Hours an unpaid card or Paysera order is kept before it is cancelled automatically (the customer left the payment page). 0 = never cancel automatically')
                             ->default(24),
 
+                        Forms\Components\Toggle::make('payment_reminder_enabled')
+                            ->label('Email one payment reminder for unpaid orders')
+                            ->helperText('When on, a customer whose order is still unpaid gets ONE email shortly before the order would be cancelled: a "Pay now" button for card / Paysera orders, the bank details for bank-transfer orders. Never sent for a payment kind whose limit above is 0, nor to a customer who already uploaded proof of a transfer.')
+                            ->default(true),
+
+                        Forms\Components\TextInput::make('payment_reminder_hours_before')
+                            ->label('Send the reminder this many hours before cancellation')
+                            ->numeric()->minValue(1)->maxValue(72)->required()
+                            ->helperText('For example 6 = the reminder goes out 6 hours before the limit above runs out (halfway through it when the limit is shorter than this).')
+                            ->default(6),
+
+                        Forms\Components\TextInput::make('payment_link_validity_days')
+                            ->label('Invoice & stand-alone payment links stay valid (Days)')
+                            ->numeric()->minValue(1)->maxValue(365)->required()
+                            ->helperText('How long a payment link for a custom invoice, or one you create by hand, can be used. An order\'s link always follows that order\'s own limit above.')
+                            ->default(30),
+
                         Forms\Components\TextInput::make('customer_cancel_window_hours')
                             ->label('Client Cancel Grace Period (Hours)')
                             ->numeric()->minValue(1)->maxValue(168)->required()

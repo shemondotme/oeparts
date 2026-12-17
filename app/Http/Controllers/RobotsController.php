@@ -37,6 +37,7 @@ class RobotsController extends Controller
             $lines[] = 'Disallow: /*/account/';
             $lines[] = 'Disallow: /*/checkout/';
             $lines[] = 'Disallow: /*/cart/';
+            $lines[] = 'Disallow: /*/pay/';
             $lines[] = 'Disallow: /*/reset-password/';
             $lines[] = 'Disallow: /install/';
 

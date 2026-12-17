@@ -90,6 +90,7 @@ return [
             'oeparts:newsletter:send-due',
             'oeparts:orders:auto-complete',
             'oeparts:orders:expire-unpaid',
+            'oeparts:orders:remind-unpaid',
             'oeparts:update:auto-apply',
             'oeparts:refunds:clean-images',
             'oeparts:admin-push:flush',

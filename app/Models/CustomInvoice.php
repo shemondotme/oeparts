@@ -7,6 +7,7 @@ use App\Enums\InvoiceDocumentType;
 use App\Enums\InvoicePaymentMethod;
 use App\Enums\InvoiceVatTreatment;
 use App\Services\InvoiceCalculator;
+use App\Services\Payments\PaymentLinkService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -126,6 +127,24 @@ class CustomInvoice extends Model
     public function daysOverdue(): int
     {
         return $this->isOverdue() ? (int) $this->due_date->startOfDay()->diffInDays(now()->startOfDay()) : 0;
+    }
+
+    /**
+     * Where the client pays online, for the PDF and the emails: the address the admin pasted by hand, else our own
+     * payment link for this document if one has been issued. Null for any other payment method. It never creates
+     * a link — CustomInvoiceService::ensurePayLink() does that when the document is sent.
+     */
+    public function onlinePayUrl(): ?string
+    {
+        if ($this->payment_method !== InvoicePaymentMethod::PaymentLink || ! $this->document_type->requestsPayment()) {
+            return null;
+        }
+
+        if (filled($this->payment_link_url)) {
+            return (string) $this->payment_link_url;
+        }
+
+        return $this->exists ? app(PaymentLinkService::class)->existingUrlFor($this) : null;
     }
 
     public function bankAccount(): BelongsTo

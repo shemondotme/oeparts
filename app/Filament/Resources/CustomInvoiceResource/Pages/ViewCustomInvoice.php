@@ -38,6 +38,7 @@ class ViewCustomInvoice extends ViewRecord
             CustomInvoiceResource::makeSendAction(),
             CustomInvoiceResource::makeRecordPaymentAction(),
             CustomInvoiceResource::makeReminderAction(),
+            CustomInvoiceResource::makeCopyPayLinkAction(),
             CustomInvoiceResource::makeAcceptAction(),
             CustomInvoiceResource::makeDeclineAction(),
             CustomInvoiceResource::makeMarkPaidAction(),
@@ -87,6 +88,13 @@ class ViewCustomInvoice extends ViewRecord
                         ->state(fn (CustomInvoice $record): string => format_price($record->balanceDue(), $record->currency))
                         ->weight('bold')
                         ->visible(fn (CustomInvoice $record): bool => $record->document_type->requestsPayment()),
+                    TextEntry::make('online_pay_link')
+                        ->label('Online payment link')
+                        ->state(fn (CustomInvoice $record): ?string => $record->onlinePayUrl())
+                        ->url(fn (CustomInvoice $record): ?string => $record->onlinePayUrl())
+                        ->openUrlInNewTab()
+                        ->limit(48)
+                        ->visible(fn (CustomInvoice $record): bool => $record->onlinePayUrl() !== null),
                     TextEntry::make('reminder_count')
                         ->label('Reminders sent')
                         ->state(fn (CustomInvoice $record): string => $record->reminder_count.($record->last_reminded_at ? ' (last '.$record->last_reminded_at->diffForHumans().')' : ''))

@@ -236,14 +236,33 @@ class InvoiceBankAccountTest extends TestCase
     }
 
     #[Test]
-    public function a_payment_link_invoice_requires_the_link(): void
+    public function a_payment_link_invoice_may_leave_the_address_empty_to_get_an_automatic_link(): void
     {
+        // Used to require a pasted address; empty now means "create the payment link for me when it is sent".
         Livewire::test(CreateCustomInvoice::class)
             ->fillForm([
                 'client_name' => 'X', 'client_address_line1' => 'a', 'client_city' => 'b', 'client_country_code' => 'LT',
                 'issue_date' => now()->toDateString(), 'due_date' => now()->addDays(14)->toDateString(), 'currency' => 'EUR',
                 'items' => [['description' => 'x', 'quantity' => 1, 'unit_price' => 1]],
                 'payment_method' => 'payment_link', 'payment_link_url' => '',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $invoice = CustomInvoice::firstOrFail();
+        $this->assertSame(InvoicePaymentMethod::PaymentLink, $invoice->payment_method);
+        $this->assertEmpty($invoice->payment_link_url);
+    }
+
+    #[Test]
+    public function a_pasted_payment_address_must_still_be_a_real_url(): void
+    {
+        Livewire::test(CreateCustomInvoice::class)
+            ->fillForm([
+                'client_name' => 'X', 'client_address_line1' => 'a', 'client_city' => 'b', 'client_country_code' => 'LT',
+                'issue_date' => now()->toDateString(), 'due_date' => now()->addDays(14)->toDateString(), 'currency' => 'EUR',
+                'items' => [['description' => 'x', 'quantity' => 1, 'unit_price' => 1]],
+                'payment_method' => 'payment_link', 'payment_link_url' => 'not a url',
             ])
             ->call('create')
             ->assertHasFormErrors(['payment_link_url']);

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
 use App\Enums\RefundStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Frontend\AccountPasswordRequest;
@@ -18,6 +20,8 @@ use App\Models\UserAddress;
 use App\Services\InvoiceService;
 use App\Services\OrderService;
 use App\Services\OtpService;
+use App\Services\Payments\PaymentLinkService;
+use App\Services\Payments\PayseraGateway;
 use App\Services\UploadedImageSanitizer;
 use App\Support\LocaleRegistry;
 use Carbon\Carbon;
@@ -95,7 +99,32 @@ class AccountController extends Controller
         // an N+1 (OEM/manufacturer/condition are snapshot columns, not relations).
         $order->load('items.product');
 
-        return view('frontend.account.order-detail', compact('order'));
+        return view('frontend.account.order-detail', [
+            'order' => $order,
+            'payUrl' => $this->payUrlFor($order),
+        ]);
+    }
+
+    /**
+     * The "Pay now" address of an unpaid card / Paysera order — the order's payment link, so a customer who
+     * left the payment page (or whose payment failed) can finish from here. Null whenever it does not apply.
+     */
+    private function payUrlFor(Order $order): ?string
+    {
+        if ($order->status !== OrderStatus::Pending
+            || $order->payment_status === PaymentStatus::Paid
+            || ! in_array($order->payment_method, [PaymentMethod::Card, PaymentMethod::Paysera], true)
+            || ! app(PayseraGateway::class)->isReady()) {
+            return null;
+        }
+
+        try {
+            $links = app(PaymentLinkService::class);
+
+            return $links->url($links->issueForOrder($order));
+        } catch (\Throwable) {
+            return null; // e.g. the order's payment window has closed
+        }
     }
 
     /**

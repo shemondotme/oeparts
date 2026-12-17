@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented here.
 
+## Unreleased
+
+#### Added — payment links
+- **One payment link for an order, a custom invoice or a free amount.** A link is a stable address, `/{lang}/pay/{token}`, that anyone can open from an email without logging in. The page shows what is due and a "Pay now" button; only that button (a POST) opens the payment page, so mail scanners and link previews that fetch the address never start a payment. The token is a public reference plus a signature made with the site's secret key, so the database alone cannot be turned into working links, and the same address can be rebuilt for a reminder. A link for an order stops at the moment the unpaid-order sweep would cancel the order; a link for an invoice or a free amount stays valid for 30 days (Settings > Store Operations > Orders Policy). The pages are `noindex`, not cached, listed under `Disallow` in robots.txt, and never name the payment provider; they are written in English, German, Spanish, French and Lithuanian.
+- **Paid by link means settled by itself.** An order paid through its link goes through exactly the same path as a checkout payment (status, invoice number, confirmation email). A custom invoice gets the payment recorded on it (a part payment leaves it "partly paid"). A free-amount link is marked paid and the admins get a bell notification. Every press of "Pay" after the hosted page may have expired opens a new payment order, and a payment on any earlier one still settles the link; if the same link is somehow paid twice, only the first is booked and the admins are told to refund the second. A payment that does not cover the amount, or is in another currency, is never booked.
+- **Orders: "Send Payment Link" and "Copy Payment Link"** on an unpaid order's page in the admin (emails the customer a secure link with an optional personal note, and leaves a note on the order). The customer's account page of an unpaid card / Paysera order has a "Pay now" button, so a customer who left the payment page can finish from there.
+- **One payment reminder for an unpaid order.** A few hours before the unpaid-order sweep would cancel it (6 hours by default), the customer gets one email: a "Pay now" button for a card / Paysera order, the bank details and the payment reference for a bank-transfer order. Each order is claimed before it is emailed, so an hourly run can never remind twice; a customer who already uploaded proof of a transfer is left alone; a payment kind whose limit is 0 (never cancelled automatically) is never reminded. Switch it on or off, and set the lead time, under Settings > Store Operations > Orders Policy (on by default).
+- **Custom invoices: the online payment link can be created for you.** With the payment method "Online payment link" and the address field left empty, a link for the balance still due is made when the document is emailed, and the same link goes into the PDF and every payment reminder; the payment is booked on the invoice by itself. A pasted address still works exactly as before and is used as it is. "Copy payment link" on the invoice gives you the link to send some other way. A draft that is only previewed never creates a link, and a part payment recorded later makes the link ask for the new balance.
+- **Payment Links page** (Commerce > Payment Links): every link with what it is for, the amount, its status, how often it was sent and when it stops working; create a stand-alone link (a deposit, a one-off charge) and copy it, email it or cancel it. It follows the existing "payments" permissions (view to see, edit to create, send and cancel); a link is never deleted.
+
+#### Changed — checkout
+- The Paysera calls moved out of `PaymentService` into their own `PayseraGateway` so orders, invoices and free-amount links share one implementation. Checkout behaves exactly as before.
+
+#### Changed — admin
+- A custom invoice set to "Online payment link" no longer requires an address (see above); an address that is typed must still be a real URL.
+
+#### Technical
+- New tables `payment_links` and `payment_link_attempts`, new column `orders.payment_reminder_sent_at`, three new settings (`orders.payment_reminder_enabled`, `orders.payment_reminder_hours_before`, `orders.payment_link_validity_days`). All additive and reversible; the two tables are registered with the site export / import (Sales group, personal data blanked or pseudonymised) and as never-prune tables. New scheduled command `oeparts:orders:remind-unpaid` (hourly).
+
 ## 2.3.9 — 2026-11-26
 
 #### Fixed — storefront (mobile)

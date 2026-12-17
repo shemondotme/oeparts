@@ -204,6 +204,7 @@ final class GroupRegistry
 
             new Group(GroupKey::Sales, true, [
                 'orders', 'order_items', 'order_notes', 'order_status_history', 'payments', 'refund_requests', 'coupons', 'coupon_usages',
+                'payment_links', 'payment_link_attempts',
             ]),
 
             new Group(GroupKey::SalesFiles, true, [], files: $roots('local:payment-proofs', 'local:refund-images'), requires: [GroupKey::Sales]),

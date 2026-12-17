@@ -133,6 +133,11 @@ class SettingsSeeder extends Seeder
             ['group' => 'orders', 'key' => 'online_payment_expiry_hours',   'value' => '24',  'type' => $i],
             ['group' => 'orders', 'key' => 'customer_cancel_window_hours',  'value' => '2',   'type' => $i],
             ['group' => 'orders', 'key' => 'refund_window_days',            'value' => '14',  'type' => $i],
+            // One reminder email per unpaid order (card / Paysera / bank transfer), N hours before it would be cancelled.
+            ['group' => 'orders', 'key' => 'payment_reminder_enabled',      'value' => '1',   'type' => $b],
+            ['group' => 'orders', 'key' => 'payment_reminder_hours_before', 'value' => '6',   'type' => $i],
+            // How long an invoice / stand-alone payment link stays valid (an order's link follows the order's own limit).
+            ['group' => 'orders', 'key' => 'payment_link_validity_days',    'value' => '30',  'type' => $i],
             // urgent_processing_enabled/fee retired — superseded by
             // checkout.urgent_processing_* (see the 2026_08_15 migration
             // that drops any already-seeded rows; these two never had a
