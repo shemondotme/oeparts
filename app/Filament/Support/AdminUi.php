@@ -322,10 +322,15 @@ final class AdminUi
                                     }
 
                                     if (($config['type'] ?? 'text') === 'richeditor') {
-                                        return RichEditor::make("{$fieldName}.{$code}")
-                                            ->label($config['label'])
-                                            ->nullable()
-                                            ->columnSpanFull();
+                                        // 'mediaFolder' (optional) = the media-library folder key images
+                                        // inserted or attached in this editor are filed under.
+                                        return \App\Filament\Forms\Components\RichEditor\MediaLibraryPlugin::make($config['mediaFolder'] ?? null)
+                                            ->configure(
+                                                RichEditor::make("{$fieldName}.{$code}")
+                                                    ->label($config['label'])
+                                                    ->nullable()
+                                                    ->columnSpanFull()
+                                            );
                                     }
 
                                     $field = TextInput::make("{$fieldName}.{$code}")

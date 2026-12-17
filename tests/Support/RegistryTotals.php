@@ -13,7 +13,7 @@ namespace Tests\Support;
 final class RegistryTotals
 {
     /** Every table in the database, `migrations` included. */
-    public const TOTAL_TABLES = 106;
+    public const TOTAL_TABLES = 107; // 104 + payment_links, payment_link_attempts + media_folders
 
     /** Of those, the ones that belong to the server and never travel. */
     public const SYSTEM_TABLES = 22;

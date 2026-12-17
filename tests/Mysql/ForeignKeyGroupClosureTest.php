@@ -47,8 +47,8 @@ class ForeignKeyGroupClosureTest extends MysqlTestCase
             'SELECT COUNT(DISTINCT CONSTRAINT_NAME) AS c FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL'
         )->c;
 
-        $this->assertSame(106, $tables, '105 application tables (Phase 9.5 added package_share_links; the SEO work added gsc_daily_stats and ai_crawler_hits; payment links added payment_links and payment_link_attempts) plus the framework migrations table');
-        $this->assertSame(88, $foreignKeys);
+        $this->assertSame(107, $tables, '106 application tables (Phase 9.5 added package_share_links; the SEO work added gsc_daily_stats and ai_crawler_hits; payment links added payment_links and payment_link_attempts; the media library added media_folders) plus the framework migrations table');
+        $this->assertSame(90, $foreignKeys);
     }
 
     #[Test]

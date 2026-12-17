@@ -36,6 +36,16 @@ class MediaFileResource extends Resource
         return 'Content';
     }
 
+    /**
+     * The Media Library page (folders, all file types, drag-and-drop) replaces
+     * this flat list in the menu. The resource stays registered for its edit
+     * page and old bookmarks.
+     */
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
+
     public static function getNavigationSort(): ?int
     {
         return 60;
@@ -278,6 +288,8 @@ class MediaFileResource extends Resource
 
                 MediaFile::create([
                     'uploaded_by' => auth('admin')->id(),
+                    'folder_id' => \App\Models\MediaFolder::forKey('unsorted')?->id,
+                    'kind' => 'image',
                     'file_name' => $data['original_name'] ?? basename($path),
                     'file_path' => $path,
                     // $disk (public), not the bare Storage::url() facade call —

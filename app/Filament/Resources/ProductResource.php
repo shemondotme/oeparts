@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Forms\Components\MediaPicker;
 use App\Filament\Pages\Catalog\ProductImport;
 use App\Filament\Resources\ProductResource\Pages;
 use App\Filament\Resources\ProductResource\RelationManagers;
@@ -144,15 +145,13 @@ class ProductResource extends Resource
                                             ->label('')
                                             ->relationship('images')
                                             ->schema([
-                                                Forms\Components\FileUpload::make('path')
+                                                MediaPicker::make('path')
                                                     ->label('Image')
-                                                    ->image()
-                                                    ->disk('public')
-                                                    ->directory('product-images')
-                                                    ->maxSize(4096)
+                                                    ->folder('products')
+                                                    ->storesPath()
                                                     ->required()
                                                     ->columnSpan(1)
-                                                    ->helperText('Max 4MB. A thumbnail and medium-size version are generated automatically.'),
+                                                    ->helperText('Upload or choose from the Media Library (max 5 MB). A thumbnail and medium-size version are generated automatically. A picture chosen from another folder is copied into the product gallery.'),
                                                 Forms\Components\Toggle::make('is_featured')
                                                     ->label('Featured (main product image)')
                                                     ->helperText('Only one image per product can be featured — setting this un-sets any other featured image.')
@@ -306,13 +305,10 @@ class ProductResource extends Resource
                                             ->maxLength(500)
                                             ->rows(3)
                                             ->columnSpanFull(),
-                                        Forms\Components\Select::make('og_image_id')
+                                        \App\Filament\Forms\Components\MediaPicker::make('og_image_id')
                                             ->label(__('admin.social_share_image'))
                                             ->helperText('Recommended size: 1200×630 px. This image appears when the product is shared on social platforms.')
-                                            ->relationship('ogImage', 'file_name')
-                                            ->searchable()
-                                            ->preload()
-                                            ->nullable()
+                                            ->folder('seo')
                                             ->columnSpanFull(),
                                     ]),
                             ]),
