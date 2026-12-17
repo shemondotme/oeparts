@@ -10,9 +10,18 @@ use App\Models\InvoiceClient;
 use App\Models\PartInquiry;
 use App\Services\CustomInvoiceService;
 use Filament\Resources\Pages\CreateRecord;
+use Filament\Support\Enums\Width;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Js;
 
 class CreateCustomInvoice extends CreateRecord
 {
+    /** Full width: the form sits beside the live preview. */
+    public function getMaxContentWidth(): Width|string|null
+    {
+        return Width::Full;
+    }
+
     use DisablesCreateAnother;
 
     protected static string $resource = CustomInvoiceResource::class;
@@ -79,6 +88,24 @@ class CreateCustomInvoice extends CreateRecord
         $data['created_by'] = auth('admin')->id();
 
         return $data;
+    }
+
+    /**
+     * Put back the copy of the form kept in the admin's browser (see the autosave view). It goes through the
+     * server's form state, not straight into the browser's, so the repeater rows are swapped cleanly.
+     *
+     * @param  array<string, mixed>  $draft
+     */
+    public function restoreDraft(array $draft): void
+    {
+        $this->form->fill(array_merge($this->data ?? [], Arr::except($draft, ['paste_message'])));
+    }
+
+    /** The invoice is saved for real now: forget the copy of the form kept in the browser. */
+    protected function afterCreate(): void
+    {
+        // Livewire evaluates this as an expression, so it is an IIFE (a bare try/catch would be a syntax error).
+        $this->js('(() => { try { localStorage.removeItem('.Js::from(CustomInvoiceResource::draftStorageKey()).') } catch (e) {} })()');
     }
 
     protected function getRedirectUrl(): string

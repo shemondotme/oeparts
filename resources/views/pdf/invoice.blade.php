@@ -38,7 +38,7 @@
             $a->address_line_2 ?? null,
             trim(implode(' ', array_filter([$a->postal_code ?? null, $a->city ?? null]))),
             $a->state ?? null,
-            $a->country_code ?? null,
+            country_name($a->country_code ?? null),
             filled($a->phone ?? null) ? $t('phone').': '.$a->phone : null,
         ];
         $billLines = $addressLines($billingAddress);

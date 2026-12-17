@@ -376,3 +376,22 @@ if (! function_exists('email_text')) {
         return new HtmlString(preg_replace('/\*\*(.+?)\*\*/s', '<strong>$1</strong>', e((string) $text)));
     }
 }
+
+if (! function_exists('country_name')) {
+    /**
+     * English name of an ISO 3166-1 alpha-2 country code, for printed addresses
+     * (invoice and packing-slip PDFs). Unknown or empty codes come back unchanged.
+     *
+     * Usage: country_name('IL') → 'Israel'
+     */
+    function country_name(?string $code): ?string
+    {
+        if (blank($code)) {
+            return $code;
+        }
+
+        $code = strtoupper(trim($code));
+
+        return config('countries')[$code] ?? $code;
+    }
+}

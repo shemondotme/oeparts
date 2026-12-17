@@ -22,10 +22,13 @@ class InvoiceCalculator
 {
     public const TREATMENTS = ['standard', 'reverse_charge', 'intra_eu', 'export', 'exempt'];
 
+    /** What a line can say about the state of a part. Anything else is ignored. */
+    public const CONDITIONS = ['new', 'used', 'refurbished'];
+
     /**
      * @param  array<int, array<string, mixed>>  $items
      * @return array{
-     *     lines: list<array{description: string, part_number: string, lead_time: string, unit: string, quantity: string, unit_price: string, discount_percent: string, vat_rate: string, line_total: string, product_id: ?int}>,
+     *     lines: list<array{description: string, part_number: string, lead_time: string, unit: string, condition: string, hs_code: string, origin_country: string, weight: string, quantity: string, unit_price: string, discount_percent: string, vat_rate: string, line_total: string, product_id: ?int}>,
      *     subtotal: string, discount_amount: string, vat_amount: string, total: string,
      *     breakdown: list<array{rate: string, base: string, vat: string}>, treatment: string
      * }
@@ -61,6 +64,10 @@ class InvoiceCalculator
                 'part_number' => (string) ($item['part_number'] ?? ''),
                 'lead_time' => (string) ($item['lead_time'] ?? ''),
                 'unit' => (string) ($item['unit'] ?? ''),
+                'condition' => in_array($item['condition'] ?? null, self::CONDITIONS, true) ? $item['condition'] : '',
+                'hs_code' => trim((string) ($item['hs_code'] ?? '')),
+                'origin_country' => strtoupper(trim((string) ($item['origin_country'] ?? ''))),
+                'weight' => filled($item['weight'] ?? null) ? $this->decimal($item['weight']) : '',
                 'quantity' => $quantity,
                 'unit_price' => $unit,
                 'discount_percent' => $discountPercent,

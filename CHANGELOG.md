@@ -2,6 +2,23 @@
 
 All notable changes to this project are documented here.
 
+## Unreleased
+
+#### Added — quotations, proformas and invoices (admin)
+- **Live preview.** The new-document form shows the PDF beside it and redraws it as you type; nothing is saved by looking at it.
+- **Start from a message.** Paste a chat message such as "95B121065 120€ / Shipping 125€ / Total 245" and the lines (and, when it names a saved client or a country of one, the client) are filled in for you to check. A "Total" line in the message is compared with the lines and a warning is shown when they differ.
+- **VAT suggested from the client's country, never forced.** A client in your own country gets standard VAT, an EU client with a VAT number gets intra-EU supply, a client outside the EU gets export (0%). A treatment you choose yourself is not overwritten, and "Standard VAT" takes any rate, 0% included.
+- **Quick lines and reuse.** "+ Shipping" and "+ Additional shipping" buttons, and "Reuse a line from a past invoice" (searches the last 300 documents), so a part that is not in the catalogue is typed once.
+- **Per-line details.** Condition (new / used / refurbished), HS code, country of origin and weight, printed under the description in the document's language. Part no., unit, discount, availability and a line VAT rate moved into a collapsed "More options" so a normal line is description, quantity and price.
+- **The number is shown before saving** ("INV-… assigned when you press Create") without using it up.
+- **Unsaved drafts survive a refresh.** The form is kept in the admin's own browser (one slot per admin, 14 days, never sent anywhere); after a refresh or crash a banner offers "Restore it" or "Discard", and the copy is removed when the document is created.
+
+#### Fixed — quotations, proformas and invoices (PDF and form)
+- **Clients outside the EU/EEA and a few others could not be entered.** The country list held only the EU, EEA, UK, Switzerland and 20 others, and Country is required. It now lists every country.
+- **The PDF printed the country code ("IL") instead of its name.** Custom invoices, order invoices and packing slips print "Israel".
+- **Lithuanian and other accented letters printed broken** ("Laisvės alėja", "Žemaitis") because the PDF used the core Helvetica/Courier fonts. All PDFs now use DejaVu Sans.
+- **Every free line printed "1 pcs".** The unit is no longer pre-filled.
+
 ## 2.4.0 — 2026-12-17
 
 #### Added — payment links

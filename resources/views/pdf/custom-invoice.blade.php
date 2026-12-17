@@ -57,7 +57,7 @@
                     $invoice->client_address_line2,
                     trim($invoice->client_postal_code.' '.$invoice->client_city),
                     $invoice->client_state,
-                    $invoice->client_country_code,
+                    country_name($invoice->client_country_code),
                     filled($invoice->client_email) ? $t('email').': '.$invoice->client_email : null,
                     filled($invoice->client_phone) ? $t('phone').': '.$invoice->client_phone : null,
                 ],
@@ -87,7 +87,15 @@
                 @foreach($items as $item)
                 <tr>
                     @if($hasPartNumbers)<td class="mono">{{ $item['part_number'] }}</td>@endif
-                    <td>{!! nl2br(e($item['description'])) !!}</td>
+                    @php
+                        $details = array_filter([
+                            filled($item['condition']) ? $t('condition').': '.$t('condition_'.$item['condition']) : null,
+                            filled($item['hs_code']) ? $t('hs_code').': '.$item['hs_code'] : null,
+                            filled($item['origin_country']) ? $t('origin').': '.country_name($item['origin_country']) : null,
+                            filled($item['weight']) ? $t('weight').': '.$trim($item['weight']).' kg' : null,
+                        ]);
+                    @endphp
+                    <td>{!! nl2br(e($item['description'])) !!}@if($details)<div class="line-note">{{ implode(' · ', $details) }}</div>@endif</td>
                     @if($hasLeadTimes)<td>{{ $item['lead_time'] }}</td>@endif
                     <td class="text-right mono">{{ $trim($item['quantity']) }}@if(filled($item['unit'])) {{ $item['unit'] }}@endif</td>
                     <td class="text-right mono">{{ $fmt($item['unit_price'], false) }}</td>

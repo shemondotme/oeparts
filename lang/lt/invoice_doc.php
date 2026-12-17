@@ -105,4 +105,12 @@ return [
     'zero_rated_text' => 'prekių tiekimas į paskirties vietą už ES ribų, neapmokestinamas PVM pagal Tarybos direktyvos 2006/112/EB 146 straipsnį.',
     'oversized_title' => 'Didelių gabaritų dalys — pristatymo pranešimas.',
     'oversized_text' => 'Pirmiau nurodyta pristatymo kaina yra fiksuotas tarifas standartinio dydžio siuntoms. Jei užsakyme yra didelių gabaritų ar sunki dalis, vežėjas gali taikyti papildomą krovinio priemoką, kuri bus išrašoma atskirai po išsiuntimo.',
+
+    // per-line details (condition, customs data)
+    'condition_new' => 'Nauja',
+    'condition_used' => 'Naudota',
+    'condition_refurbished' => 'Atnaujinta',
+    'hs_code' => 'HS kodas',
+    'origin' => 'Kilmė',
+    'weight' => 'Svoris',
 ];

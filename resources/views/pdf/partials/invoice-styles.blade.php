@@ -1,17 +1,20 @@
     <style>
         /* Shared by every PDF document (order invoices, quotations, proformas, invoices, credit notes).
-           dompdf has no flex/grid, so all layout here is tables. */
+           dompdf has no flex/grid, so all layout here is tables.
+           Fonts are dompdf's bundled DejaVu family: the PDF core fonts (Helvetica,
+           Courier) have no Lithuanian or other Central European letters, so a
+           seller address such as "Laisvės alėja" printed with broken characters. */
         @page {
             margin: 40px 40px 46px 40px;
         }
         body {
-            font-family: 'Helvetica', 'Arial', sans-serif;
+            font-family: 'DejaVu Sans', sans-serif;
             font-size: 11.5px;
             line-height: 1.5;
             color: #0A1228; /* Ink */
         }
         .mono {
-            font-family: 'Courier New', Courier, monospace;
+            font-family: 'DejaVu Sans Mono', monospace;
         }
         table {
             width: 100%;
@@ -22,6 +25,11 @@
         }
         .text-right {
             text-align: right;
+        }
+        .line-note {
+            font-size: 9px;
+            color: #7A7360;
+            margin-top: 2px;
         }
         .label {
             font-size: 8.5px;
@@ -48,7 +56,7 @@
         .wordmark .wordmark-light { font-weight: normal; }
         .wordmark .wordmark-dot { font-weight: bold; color: #F59E0B; }
         .band .eyebrow {
-            font-family: 'Courier New', Courier, monospace;
+            font-family: 'DejaVu Sans Mono', monospace;
             font-size: 9px;
             font-weight: bold;
             letter-spacing: 0.2em;
@@ -71,7 +79,7 @@
             padding: 10px 26px 9px 26px;
         }
         .strip .value {
-            font-family: 'Courier New', Courier, monospace;
+            font-family: 'DejaVu Sans Mono', monospace;
             font-size: 11.5px;
             font-weight: bold;
         }
@@ -113,7 +121,7 @@
             color: #F7F3E7;
             text-align: left;
             padding: 8px 9px;
-            font-family: 'Courier New', Courier, monospace;
+            font-family: 'DejaVu Sans Mono', monospace;
             font-size: 9px;
             font-weight: bold;
             text-transform: uppercase;
@@ -125,7 +133,7 @@
             font-size: 11px;
         }
         .condition-tag {
-            font-family: 'Courier New', Courier, monospace;
+            font-family: 'DejaVu Sans Mono', monospace;
             font-size: 8.5px;
             font-weight: bold;
             text-transform: uppercase;
@@ -143,7 +151,7 @@
             font-size: 11.5px;
         }
         .totals .value {
-            font-family: 'Courier New', Courier, monospace;
+            font-family: 'DejaVu Sans Mono', monospace;
             text-align: right;
         }
         .totals .grand td {
@@ -181,7 +189,7 @@
             padding: 7px 14px;
         }
         .pay .value {
-            font-family: 'Courier New', Courier, monospace;
+            font-family: 'DejaVu Sans Mono', monospace;
             font-size: 11px;
         }
         .pay-note {

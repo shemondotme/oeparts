@@ -105,4 +105,12 @@ return [
     'zero_rated_text' => 'entrega a un destino fuera de la UE, exenta de IVA conforme al artículo 146 de la Directiva 2006/112/CE del Consejo.',
     'oversized_title' => 'Piezas voluminosas — aviso de envío.',
     'oversized_text' => 'El coste de envío indicado es una tarifa fija para paquetes de tamaño estándar. Si este pedido incluye una pieza voluminosa o pesada, el transportista puede aplicar un recargo de flete adicional, que se facturará por separado tras el envío.',
+
+    // per-line details (condition, customs data)
+    'condition_new' => 'Nuevo',
+    'condition_used' => 'Usado',
+    'condition_refurbished' => 'Reacondicionado',
+    'hs_code' => 'Código SA',
+    'origin' => 'Origen',
+    'weight' => 'Peso',
 ];

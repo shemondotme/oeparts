@@ -5,9 +5,16 @@ namespace App\Filament\Resources\CustomInvoiceResource\Pages;
 use App\Filament\Resources\CustomInvoiceResource;
 use App\Models\CustomInvoice;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Support\Enums\Width;
 
 class EditCustomInvoice extends EditRecord
 {
+    /** Full width: the form sits beside the live preview. */
+    public function getMaxContentWidth(): Width|string|null
+    {
+        return Width::Full;
+    }
+
     protected static string $resource = CustomInvoiceResource::class;
 
     protected function getHeaderActions(): array

@@ -105,4 +105,12 @@ return [
     'zero_rated_text' => 'Lieferung in ein Bestimmungsland außerhalb der EU, von der Umsatzsteuer befreit nach Art. 146 der Richtlinie 2006/112/EG des Rates.',
     'oversized_title' => 'Sperrige Teile — Versandhinweis.',
     'oversized_text' => 'Die oben genannten Versandkosten sind ein Festpreis für Standardpakete. Enthält diese Bestellung ein übergroßes oder schweres Teil, kann der Frachtführer einen zusätzlichen Frachtzuschlag erheben, der nach dem Versand gesondert berechnet wird.',
+
+    // per-line details (condition, customs data)
+    'condition_new' => 'Neu',
+    'condition_used' => 'Gebraucht',
+    'condition_refurbished' => 'Generalüberholt',
+    'hs_code' => 'HS-Code',
+    'origin' => 'Ursprung',
+    'weight' => 'Gewicht',
 ];

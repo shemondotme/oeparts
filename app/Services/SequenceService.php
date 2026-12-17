@@ -46,6 +46,27 @@ class SequenceService
     }
 
     /**
+     * The number the next hand-written document of this type will get, WITHOUT using it up. For showing
+     * "this will be INV-…" on a form: the number is only really assigned when the document is saved,
+     * so another document saved in the meantime takes it.
+     */
+    public function peekDocumentNumber(InvoiceDocumentType $type): string
+    {
+        $sequenceType = $type->sequenceType();
+        $sequence = Sequence::where('type', $sequenceType)->first();
+
+        $resetsMonthly = $sequence?->resets_monthly ?? ($sequenceType !== SequenceType::Rma);
+        $current = (int) ($sequence?->current_value ?? 0);
+
+        // A new month starts the series again, exactly as next() would.
+        if ($sequence && $resetsMonthly && $sequence->last_reset_month !== now()->format('Y-m')) {
+            $current = 0;
+        }
+
+        return $this->format($sequenceType, $current + 1, $resetsMonthly);
+    }
+
+    /**
      * Generate and return the next RMA number.
      */
     public function nextRmaNumber(): string

@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+use App\Services\ViesService;
 use Filament\Support\Contracts\HasLabel;
 
 /**
@@ -40,5 +41,31 @@ enum InvoiceVatTreatment: string implements HasLabel
             self::Export => 'Export of goods to a destination outside the European Union — exempt from VAT under Article 146 of Council Directive 2006/112/EC.',
             self::Exempt => 'VAT exempt.',
         };
+    }
+
+    /**
+     * The treatment most likely right for a client, offered as a starting point on the invoice form. It is
+     * only ever a suggestion: the admin can switch to any treatment, or charge VAT at any rate (or 0%) under
+     * "Standard", and a choice made by hand is never overwritten.
+     *
+     *  - client in the seller's own country   → Standard VAT
+     *  - EU client with a VAT number          → Intra-EU supply of goods
+     *  - EU client without a VAT number       → Standard VAT (a private buyer is charged VAT)
+     *  - client outside the EU                → Export, 0%
+     */
+    public static function suggestFor(?string $clientCountry, ?string $clientVatNumber = null, ?string $sellerCountry = null): self
+    {
+        $country = strtoupper(trim((string) $clientCountry));
+        $seller = strtoupper(trim((string) ($sellerCountry ?: settings('shipping.default_origin_country', 'LT'))));
+
+        if ($country === '' || $country === $seller) {
+            return self::Standard;
+        }
+
+        if (! app(ViesService::class)->isEuCountry($country)) {
+            return self::Export;
+        }
+
+        return filled(trim((string) $clientVatNumber)) ? self::IntraEu : self::Standard;
     }
 }

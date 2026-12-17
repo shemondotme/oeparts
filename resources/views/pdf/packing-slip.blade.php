@@ -16,7 +16,7 @@
             $order->shipping_address_line2,
             trim(implode(' ', array_filter([$order->shipping_postal_code, $order->shipping_city]))),
             $order->shipping_state,
-            $order->shipping_country_code,
+            country_name($order->shipping_country_code),
             filled($order->customer_phone) ? 'Phone: '.$order->customer_phone : null,
         ];
         $shipmentLines = [

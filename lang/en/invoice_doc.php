@@ -121,4 +121,12 @@ return [
     'zero_rated_text' => 'supply to a destination outside the EU, exempt from VAT under Article 146 of Council Directive 2006/112/EC.',
     'oversized_title' => 'Oversized parts — shipping notice.',
     'oversized_text' => 'The shipping cost above is a fixed rate for standard-size parcels. If this order includes an oversized or heavy part, the carrier may apply an additional freight surcharge, which will be invoiced separately after dispatch.',
+
+    // per-line details (condition, customs data)
+    'condition_new' => 'New',
+    'condition_used' => 'Used',
+    'condition_refurbished' => 'Refurbished',
+    'hs_code' => 'HS code',
+    'origin' => 'Origin',
+    'weight' => 'Weight',
 ];

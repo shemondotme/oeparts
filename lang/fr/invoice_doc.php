@@ -105,4 +105,12 @@ return [
     'zero_rated_text' => 'livraison vers une destination hors UE, exonérée de TVA conformément à l\'article 146 de la directive 2006/112/CE du Conseil.',
     'oversized_title' => 'Pièces volumineuses — avis de livraison.',
     'oversized_text' => 'Les frais de livraison ci-dessus sont un tarif forfaitaire pour les colis de taille standard. Si cette commande comprend une pièce volumineuse ou lourde, le transporteur peut appliquer un supplément de fret, facturé séparément après l\'expédition.',
+
+    // per-line details (condition, customs data)
+    'condition_new' => 'Neuf',
+    'condition_used' => 'Occasion',
+    'condition_refurbished' => 'Reconditionné',
+    'hs_code' => 'Code SH',
+    'origin' => 'Origine',
+    'weight' => 'Poids',
 ];
