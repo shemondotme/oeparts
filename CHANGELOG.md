@@ -67,6 +67,8 @@ All notable changes to this project are documented here.
 - **Deleting an admin account deleted the media rows they uploaded.** The uploader link was "delete along" and could not be empty; a page or brand that used one of those files lost its image. It is now "set empty" (the file stays, the uploader shows blank), which also lets the library list files that no admin uploaded (product pictures).
 - **Saving a media file's caption failed.** The edit form had a Caption field, but the database never had the column. The column is added.
 - **Deleting a media file that was in use was only checked in one place.** The check (page, post, brand, share image) now lives in one service used by the library, the picker and the bulk delete.
+- **The payment-proof cleanup could delete proofs that belong to a payment.** The lookup of which proofs a payment still points at failed on every run, and after a failed lookup only the first file checked was protected. The lookup now works, and if it ever fails every proof is kept for the whole run.
+- **Brand list: the logo was an unnamed link** for screen readers. It is now a plain picture with the brand name as its text; the name next to it opens the brand.
 
 #### Changed — checkout
 - The Paysera calls moved out of `PaymentService` into their own `PayseraGateway` so orders, invoices and free-amount links share one implementation. Checkout behaves exactly as before.
@@ -77,6 +79,7 @@ All notable changes to this project are documented here.
 - A custom invoice set to "Online payment link" no longer requires an address (see above); an address that is typed must still be a real URL.
 
 #### Technical
+- The automatic checks pass in full again (PHP 8.3 / 8.4 / 8.5, MySQL and MariaDB, static analysis, browser tests). The browser tests now create their own records (`E2eFixturesSeeder`) instead of relying on a developer's database, and can run without Docker (`OE_E2E_ARTISAN`, `OE_E2E_BASE_URL`).
 - New tables `payment_links` and `payment_link_attempts`, new column `orders.payment_reminder_sent_at`, three new settings (`orders.payment_reminder_enabled`, `orders.payment_reminder_hours_before`, `orders.payment_link_validity_days`). All additive and reversible; the two tables are registered with the site export / import (Sales group, personal data blanked or pseudonymised) and as never-prune tables. New scheduled command `oeparts:orders:remind-unpaid` (hourly).
 - New table `media_folders`; `media_files` gets `folder_id`, `kind`, `title`, `caption`, `width` and `height`, and its `uploaded_by` key is now "set empty when the admin is deleted" instead of "delete along" (two additive migrations, both reversible). The folder table is part of the Media group of the site export / import. New command `media:sync-product-images` (run once after the update).
 
