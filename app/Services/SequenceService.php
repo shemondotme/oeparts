@@ -55,8 +55,8 @@ class SequenceService
         $sequenceType = $type->sequenceType();
         $sequence = Sequence::where('type', $sequenceType)->first();
 
-        $resetsMonthly = $sequence?->resets_monthly ?? ($sequenceType !== SequenceType::Rma);
-        $current = (int) ($sequence?->current_value ?? 0);
+        $resetsMonthly = $sequence->resets_monthly ?? ($sequenceType !== SequenceType::Rma);
+        $current = (int) ($sequence->current_value ?? 0);
 
         // A new month starts the series again, exactly as next() would.
         if ($sequence && $resetsMonthly && $sequence->last_reset_month !== now()->format('Y-m')) {

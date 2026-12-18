@@ -47,11 +47,11 @@ class MediaFolder extends Model
      * small (tens to a few hundred), so one query beats a recursive CTE and
      * works on SQLite, MySQL and MariaDB alike.
      *
-     * @return Collection<int|string, Collection<int, self>>
+     * @return Collection<int|string, \Illuminate\Database\Eloquent\Collection<int, self>>
      */
     public static function childrenIndex(): Collection
     {
-        return static::query()
+        return self::query()
             ->orderBy('sort_order')->orderBy('name')
             ->get()
             ->groupBy(fn (self $folder) => $folder->parent_id ?? 0);

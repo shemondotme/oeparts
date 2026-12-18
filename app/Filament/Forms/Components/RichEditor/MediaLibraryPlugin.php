@@ -15,6 +15,8 @@ use Filament\Forms\Components\RichEditor\RichEditorTool;
 use Filament\Forms\Components\TextInput;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /**
@@ -34,9 +36,9 @@ class MediaLibraryPlugin implements HasToolbarButtons, RichContentPlugin
 {
     public function __construct(private readonly ?string $folderKey = null) {}
 
-    public static function make(?string $folderKey = null): static
+    public static function make(?string $folderKey = null): self
     {
-        return new static($folderKey);
+        return new self($folderKey);
     }
 
     /** Route the editor's own attachments through the media library. */
@@ -45,7 +47,7 @@ class MediaLibraryPlugin implements HasToolbarButtons, RichContentPlugin
         return $editor
             ->plugins([$this])
             ->saveUploadedFileAttachmentUsing(function (TemporaryUploadedFile $file): string {
-                $upload = new \Illuminate\Http\UploadedFile(
+                $upload = new UploadedFile(
                     $file->getRealPath(),
                     $file->getClientOriginalName(),
                     $file->getMimeType(),
@@ -62,7 +64,7 @@ class MediaLibraryPlugin implements HasToolbarButtons, RichContentPlugin
                         ['image'],
                     );
                 } catch (\InvalidArgumentException $e) {
-                    throw \Illuminate\Validation\ValidationException::withMessages(['file' => [$e->getMessage()]]);
+                    throw ValidationException::withMessages(['file' => [$e->getMessage()]]);
                 }
 
                 return $media->file_path;

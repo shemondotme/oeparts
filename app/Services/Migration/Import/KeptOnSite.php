@@ -79,7 +79,7 @@ final class KeptOnSite
             }
         }
 
-        return ['groups' => array_values(array_map(static fn (GroupKey $k): string => $k->value, $keys)), 'added' => $added];
+        return ['groups' => array_map(static fn (GroupKey $k): string => $k->value, $keys), 'added' => $added];
     }
 
     /** @return list<GroupKey> the parts this run keeps */

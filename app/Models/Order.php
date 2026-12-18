@@ -39,7 +39,7 @@ class Order extends Model
                     'model_id' => $order->id,
                     'old_values' => $changes->map(fn ($v, $k) => $order->getRawOriginal($k))->all(),
                     'new_values' => $changes->map(fn ($v) => $v)->all(),
-                    'ip_address' => request()?->ip(),
+                    'ip_address' => request()->ip(),
                 ]);
             } catch (\Throwable $e) {
                 report($e);
@@ -159,24 +159,29 @@ class Order extends Model
         return str_replace('{tracking_number}', rawurlencode($this->tracking_number), $template);
     }
 
-    /** @return HasMany<OrderItem, $this> */
-    /** The change log of this order (field edits and status overrides). */
+    /**
+     * The change log of this order (field edits and status overrides).
+     *
+     * @return HasMany<ActivityLog, $this>
+     */
     public function activityLogs(): HasMany
     {
         return $this->hasMany(ActivityLog::class, 'model_id')->where('model_type', self::class)->latest('created_at');
     }
 
+    /** @return HasMany<OrderItem, $this> */
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
     }
 
-    /** @return HasMany<OrderNote, $this> */
+    /** @return HasMany<OrderShipment, $this> */
     public function shipments(): HasMany
     {
         return $this->hasMany(OrderShipment::class)->orderBy('shipped_at');
     }
 
+    /** @return HasMany<OrderNote, $this> */
     public function notes(): HasMany
     {
         return $this->hasMany(OrderNote::class);

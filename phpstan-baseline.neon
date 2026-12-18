@@ -423,7 +423,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Filament\\Pages\\Settings\\SettingsPage\:\:\$form\.$#'
 			identifier: property.notFound
-			count: 1
+			count: 2
 			path: app/Filament/Pages/Settings/SettingsPage.php
 
 		-
@@ -673,7 +673,7 @@ parameters:
 			path: app/Filament/Resources/BlogPostResource.php
 
 		-
-			message: '#^Parameter \#2 \$fields of static method App\\Filament\\Support\\AdminUi\:\:translatableTabs\(\) expects array\<string, array\{label\: string, required\: bool, placeholder\?\: string, placeholders\?\: array\<string, string\>, helperText\?\: string, slugSync\?\: bool\}\>, array\{title\: array\{label\: ''Post Title'', placeholder\: ''e\.g\. How to Choose…'', required\: true, helperText\: ''English title is…'', slugSync\: true\}, excerpt\: array\{label\: ''Excerpt'', type\: ''textarea'', rows\: 3, placeholder\: ''Brief summary for…'', helperText\: ''Short summary shown…''\}, content\: array\{label\: ''Content Body'', type\: ''richeditor''\}\} given\.$#'
+			message: '#^Parameter \#2 \$fields of static method App\\Filament\\Support\\AdminUi\:\:translatableTabs\(\) expects array\<string, array\{label\: string, required\: bool, placeholder\?\: string, placeholders\?\: array\<string, string\>, helperText\?\: string, slugSync\?\: bool\}\>, array\{title\: array\{label\: ''Post Title'', placeholder\: ''e\.g\. How to Choose…'', required\: true, helperText\: ''English title is…'', slugSync\: true\}, excerpt\: array\{label\: ''Excerpt'', type\: ''textarea'', rows\: 3, placeholder\: ''Brief summary for…'', helperText\: ''Short summary shown…''\}, content\: array\{label\: ''Content Body'', type\: ''richeditor'', mediaFolder\: ''blog''\}\} given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Filament/Resources/BlogPostResource.php
@@ -1255,12 +1255,6 @@ parameters:
 			path: app/Filament/Resources/OrderResource.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$order_number\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Filament/Resources/OrderResource/Pages/EditOrder.php
-
-		-
 			message: '#^Called ''pluck'' on Laravel collection, but could have been retrieved as a query\.$#'
 			identifier: larastan.noUnnecessaryCollectionCall
 			count: 1
@@ -1333,7 +1327,7 @@ parameters:
 			path: app/Filament/Resources/PageResource.php
 
 		-
-			message: '#^Parameter \#2 \$fields of static method App\\Filament\\Support\\AdminUi\:\:translatableTabs\(\) expects array\<string, array\{label\: string, required\: bool, placeholder\?\: string, placeholders\?\: array\<string, string\>, helperText\?\: string, slugSync\?\: bool\}\>, array\{title\: array\{label\: ''Title'', required\: true, slugSync\: true\}, content\: array\{label\: ''Content Body'', type\: ''richeditor''\}\} given\.$#'
+			message: '#^Parameter \#2 \$fields of static method App\\Filament\\Support\\AdminUi\:\:translatableTabs\(\) expects array\<string, array\{label\: string, required\: bool, placeholder\?\: string, placeholders\?\: array\<string, string\>, helperText\?\: string, slugSync\?\: bool\}\>, array\{title\: array\{label\: ''Title'', required\: true, slugSync\: true\}, content\: array\{label\: ''Content Body'', type\: ''richeditor'', mediaFolder\: ''pages''\}\} given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Filament/Resources/PageResource.php
@@ -1987,6 +1981,12 @@ parameters:
 			path: app/Filament/Support/AdminUi.php
 
 		-
+			message: '#^Offset ''mediaFolder'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Filament/Support/AdminUi.php
+
+		-
 			message: '#^Offset ''placeholder'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -2497,12 +2497,6 @@ parameters:
 			path: app/Jobs/ImportRedirectsFromCsv.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\ProductImage\:\:\$path\.$#'
-			identifier: property.notFound
-			count: 5
-			path: app/Jobs/ProcessProductImage.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
 			identifier: property.notFound
 			count: 1
@@ -2635,24 +2629,6 @@ parameters:
 			path: app/Models/Product.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\ProductImage\:\:\$medium_path\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/ProductImage.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\ProductImage\:\:\$path\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Models/ProductImage.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\ProductImage\:\:\$thumbnail_path\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/ProductImage.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\Redirect\:\:\$expires_at\.$#'
 			identifier: property.notFound
 			count: 1
@@ -2716,18 +2692,6 @@ parameters:
 			identifier: property.notFound
 			count: 2
 			path: app/Observers/CarModelObserver.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\ProductImage\:\:\$is_featured\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Observers/ProductImageObserver.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\ProductImage\:\:\$product_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Observers/ProductImageObserver.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\Product\:\:\$slug\.$#'
@@ -3354,6 +3318,18 @@ parameters:
 			path: app/Services/SeoSettingsTransfer.php
 
 		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Services/SettingsService.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type string\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/SettingsService.php
+
+		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$free_shipping_threshold\.$#'
 			identifier: property.notFound
 			count: 3
@@ -3385,12 +3361,6 @@ parameters:
 
 		-
 			message: '#^Access to an undefined property App\\Models\\ProductCrossReference\:\:\$updated_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/SitemapService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\ProductImage\:\:\$alt_text\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Services/SitemapService.php

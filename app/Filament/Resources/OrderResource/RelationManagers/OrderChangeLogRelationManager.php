@@ -32,7 +32,7 @@ class OrderChangeLogRelationManager extends RelationManager
                     ->sortable(),
                 Tables\Columns\TextColumn::make('admin.name')
                     ->label('By')
-                    ->getStateUsing(fn ($record): string => $record->admin?->name ?? 'System'),
+                    ->getStateUsing(fn ($record): string => $record->admin->name ?? 'System'),
                 Tables\Columns\TextColumn::make('changes')
                     ->label('Changed')
                     ->getStateUsing(function ($record): string {

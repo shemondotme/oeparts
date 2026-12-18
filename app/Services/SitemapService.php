@@ -1008,7 +1008,7 @@ class SitemapService
 
         $out = [];
         $xml = @simplexml_load_file($path);
-        foreach ($xml?->sitemap ?? [] as $entry) {
+        foreach ($xml->sitemap ?? [] as $entry) {
             $out[basename((string) $entry->loc)] = (string) $entry->lastmod;
         }
 

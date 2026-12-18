@@ -2,11 +2,26 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
-/** One parcel of an order: its carrier, tracking number and the items (with quantities) inside it. */
+/**
+ * One parcel of an order: its carrier, tracking number and the items (with quantities) inside it.
+ *
+ * @property int $id
+ * @property int $order_id
+ * @property int|null $carrier_id
+ * @property string|null $tracking_number
+ * @property Carbon|null $shipped_at
+ * @property Carbon|null $tracking_emailed_at
+ * @property string|null $note
+ * @property-read Order|null $order
+ * @property-read Carrier|null $carrier
+ * @property-read Collection<int, OrderShipmentItem> $items
+ */
 class OrderShipment extends Model
 {
     protected $fillable = ['order_id', 'carrier_id', 'tracking_number', 'shipped_at', 'tracking_emailed_at', 'note'];

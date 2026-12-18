@@ -63,6 +63,7 @@ class PaymentLink extends Model
         return self::query()->where('ref', $m[1])->first();
     }
 
+    /** @return HasMany<PaymentLinkAttempt, $this> */
     public function attempts(): HasMany
     {
         return $this->hasMany(PaymentLinkAttempt::class);

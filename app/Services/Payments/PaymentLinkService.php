@@ -20,6 +20,7 @@ use App\Services\AdminNotificationService;
 use App\Services\CustomInvoiceService;
 use App\Support\Payments\PayseraWebhookEvent;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -479,14 +480,14 @@ class PaymentLinkService
     }
 
     /** When an order's link stops working: the moment the unpaid-order sweep would cancel the order. */
-    public function orderDeadline(Order $order): \Illuminate\Support\Carbon
+    public function orderDeadline(Order $order): Carbon
     {
         $hours = (int) ($order->payment_method === PaymentMethod::BankTransfer
             ? settings('orders.bank_transfer_expiry_hours', 48)
             : settings('orders.online_payment_expiry_hours', 24));
 
         return $hours > 0
-            ? $order->created_at->copy()->addHours($hours)
+            ? Carbon::instance($order->created_at)->addHours($hours)
             : now()->addDays($this->validityDays());
     }
 

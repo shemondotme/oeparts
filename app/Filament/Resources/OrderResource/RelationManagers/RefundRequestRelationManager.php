@@ -5,12 +5,14 @@ namespace App\Filament\Resources\OrderResource\RelationManagers;
 use App\Enums\RefundStatus;
 use App\Filament\Resources\OrderResource;
 use App\Filament\Support\AdminUi;
+use App\Models\Order;
 use Filament\Actions;
 use Filament\Forms;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
 
 class RefundRequestRelationManager extends RelationManager
 {
@@ -21,9 +23,9 @@ class RefundRequestRelationManager extends RelationManager
     protected static bool $isReadOnly = false;
 
     /** Refunds added by staff on behalf of the customer need 'process refunds' (the resource itself has no create page). */
-    protected function getCreateAuthorizationResponse(): \Illuminate\Auth\Access\Response
+    protected function getCreateAuthorizationResponse(): Response
     {
-        return OrderResource::adminCan('process refunds') ? \Illuminate\Auth\Access\Response::allow() : \Illuminate\Auth\Access\Response::deny();
+        return OrderResource::adminCan('process refunds') ? Response::allow() : Response::deny();
     }
 
     public function form(Schema $schema): Schema
@@ -94,7 +96,7 @@ class RefundRequestRelationManager extends RelationManager
                     ->label('Add a refund')
                     ->modalHeading('Add a refund for this order')
                     ->mutateFormDataUsing(function (array $data): array {
-                        $data['user_id'] = $this->getOwnerRecord()->user_id;
+                        $data['user_id'] = $this->order()->user_id;
 
                         return $data;
                     }),
@@ -106,5 +108,17 @@ class RefundRequestRelationManager extends RelationManager
                     ->visible(fn (): bool => OrderResource::adminCan('process refunds')),
             ])
             ->defaultSort('created_at', 'desc');
+    }
+
+    /** The order this list belongs to. */
+    private function order(): Order
+    {
+        $order = $this->getOwnerRecord();
+
+        if (! $order instanceof Order) {
+            throw new \LogicException('This list belongs to an order.');
+        }
+
+        return $order;
     }
 }

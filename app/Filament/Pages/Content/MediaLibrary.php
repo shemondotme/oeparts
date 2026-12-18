@@ -170,10 +170,10 @@ class MediaLibrary extends Page
         }
 
         $this->validate([
-            'detail.file_name' => 'required|string|max:250',
-            'detail.title' => 'nullable|string|max:255',
-            'detail.alt_text' => 'nullable|string|max:255',
-            'detail.caption' => 'nullable|string|max:255',
+            'detail.file_name' => ['required', 'string', 'max:250'],
+            'detail.title' => ['nullable', 'string', 'max:255'],
+            'detail.alt_text' => ['nullable', 'string', 'max:255'],
+            'detail.caption' => ['nullable', 'string', 'max:255'],
         ]);
 
         MediaFile::whereKey($this->detailId)->update([

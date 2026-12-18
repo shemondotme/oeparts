@@ -4,6 +4,7 @@ namespace App\Filament\Resources\OrderResource\RelationManagers;
 
 use App\Filament\Resources\OrderResource;
 use App\Filament\Support\AdminUi;
+use App\Models\Manufacturer;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -45,14 +46,15 @@ class OrderItemsRelationManager extends RelationManager
                     ->getSearchResultsUsing(fn (string $search): array => OrderResource::searchProducts($search))
                     ->getOptionLabelUsing(fn ($value): ?string => OrderResource::productLabel(Product::with(['manufacturer', 'condition'])->find($value)))
                     ->afterStateUpdated(function ($state, Set $set): void {
-                        $product = $state ? Product::with(['manufacturer', 'condition'])->find($state) : null;
+                        $product = $state ? Product::with(['manufacturer', 'condition'])->whereKey($state)->first() : null;
                         if (! $product) {
                             return;
                         }
 
                         $set('oem_number_snapshot', $product->oem_number);
-                        $set('manufacturer_snapshot', $product->manufacturer ? AdminUi::localizedName($product->manufacturer->name) : '');
-                        $set('condition_snapshot', $product->condition?->slug ?? '');
+                        $manufacturer = $product->manufacturer;
+                        $set('manufacturer_snapshot', $manufacturer instanceof Manufacturer ? AdminUi::localizedName($manufacturer->name) : '');
+                        $set('condition_snapshot', $product->condition->slug ?? '');
                         $set('unit_price', number_format((float) $product->price, 2, '.', ''));
                     })
                     ->helperText('Choosing a part fills in the details and the current catalogue price. You can still change any of them.'),
@@ -151,7 +153,7 @@ class OrderItemsRelationManager extends RelationManager
                         unset($data['adjust_stock']);
 
                         /** @var OrderItem $item */
-                        $item = $this->getOwnerRecord()->items()->create(self::withComputedTotal($data));
+                        $item = $this->order()->items()->create(self::withComputedTotal($data));
 
                         if ($adjustStock && $item->product_id) {
                             Product::whereKey($item->product_id)->update(['is_in_stock' => false]);
@@ -169,7 +171,7 @@ class OrderItemsRelationManager extends RelationManager
                     ->modalHeading('Recalculate all totals')
                     ->modalDescription('Subtotal, discount (coupon rules), shipping (method rate and free threshold) and VAT (destination, VAT-exempt) are worked out again from the items. Amounts you typed by hand are replaced.')
                     ->action(function (): void {
-                        $order = $this->getOwnerRecord();
+                        $order = $this->order();
                         app(OrderService::class)->recalculateTotals($order->refresh(), 'full');
                         $this->notifyTotals($order->refresh());
                     }),
@@ -208,8 +210,7 @@ class OrderItemsRelationManager extends RelationManager
 
     private function recalculateOwnerTotals(): void
     {
-        /** @var Order $order */
-        $order = $this->getOwnerRecord();
+        $order = $this->order();
 
         app(OrderService::class)->recalculateTotals($order->refresh(), 'items_vat');
 
@@ -226,5 +227,17 @@ class OrderItemsRelationManager extends RelationManager
 
         // The order form above shows these figures; tell it, so Save never writes the old numbers back.
         $this->dispatch('refreshOrderForm');
+    }
+
+    /** The order this list belongs to. */
+    private function order(): Order
+    {
+        $order = $this->getOwnerRecord();
+
+        if (! $order instanceof Order) {
+            throw new \LogicException('This list belongs to an order.');
+        }
+
+        return $order;
     }
 }

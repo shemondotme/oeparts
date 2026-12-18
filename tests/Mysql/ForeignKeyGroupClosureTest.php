@@ -36,7 +36,7 @@ class ForeignKeyGroupClosureTest extends MysqlTestCase
         $this->assertSame(24, $counts['admins'], 'tables with a foreign key to admins');
         $this->assertSame(10, $counts['users'], 'tables with a foreign key to users');
         $this->assertSame(7, $counts['products'], 'tables with a foreign key to products');
-        $this->assertSame(6, $counts['orders'], 'tables with a foreign key to orders');
+        $this->assertSame(7, $counts['orders'], 'tables with a foreign key to orders (order edit added order_shipments)');
     }
 
     #[Test]
@@ -47,8 +47,8 @@ class ForeignKeyGroupClosureTest extends MysqlTestCase
             'SELECT COUNT(DISTINCT CONSTRAINT_NAME) AS c FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL'
         )->c;
 
-        $this->assertSame(107, $tables, '106 application tables (Phase 9.5 added package_share_links; the SEO work added gsc_daily_stats and ai_crawler_hits; payment links added payment_links and payment_link_attempts; the media library added media_folders) plus the framework migrations table');
-        $this->assertSame(90, $foreignKeys);
+        $this->assertSame(109, $tables, '108 application tables (Phase 9.5 added package_share_links; the SEO work added gsc_daily_stats and ai_crawler_hits; payment links added payment_links and payment_link_attempts; the media library added media_folders; order edit added order_shipments and order_shipment_items) plus the framework migrations table');
+        $this->assertSame(94, $foreignKeys, 'order edit added four: order_shipments to orders and carriers, order_shipment_items to order_shipments and order_items');
     }
 
     #[Test]

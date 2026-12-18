@@ -7,6 +7,7 @@ use App\Filament\Resources\OrderResource;
 use App\Filament\Resources\OrderResource\RelationManagers\OrderChangeLogRelationManager;
 use App\Filament\Resources\OrderResource\RelationManagers\OrderItemsRelationManager;
 use App\Filament\Resources\OrderResource\RelationManagers\OrderNotesRelationManager;
+use App\Filament\Resources\OrderResource\RelationManagers\OrderShipmentsRelationManager;
 use App\Filament\Resources\OrderResource\RelationManagers\OrderStatusHistoryRelationManager;
 use App\Filament\Resources\OrderResource\RelationManagers\PaymentRelationManager;
 use App\Filament\Resources\OrderResource\RelationManagers\RefundRequestRelationManager;
@@ -17,6 +18,7 @@ use Filament\Actions;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Livewire\Attributes\On;
 
 class EditOrder extends EditRecord
@@ -33,12 +35,12 @@ class EditOrder extends EditRecord
 
     public function getHeading(): string
     {
-        return "Edit Order #{$this->getRecord()->order_number}";
+        return "Edit Order #{$this->order()->order_number}";
     }
 
     public function getSubheading(): ?string
     {
-        $record = $this->getRecord();
+        $record = $this->order();
         $updated = $record->updated_at?->diffForHumans() ?? 'recently';
         $created = $record->created_at?->format('d M Y H:i') ?? '—';
 
@@ -80,7 +82,7 @@ class EditOrder extends EditRecord
         // created_at is not mass-assignable on purpose; an admin correcting the placed date does it explicitly. The
         // picker works to the minute, so a save that did not touch it must not shave the seconds off.
         if (filled($placedOn)) {
-            $placed = \Illuminate\Support\Carbon::parse($placedOn);
+            $placed = Carbon::parse($placedOn);
             if ($placed->format('Y-m-d H:i') !== $record->created_at?->format('Y-m-d H:i')) {
                 $record->created_at = $placed;
             }
@@ -122,7 +124,7 @@ class EditOrder extends EditRecord
     #[On('refreshOrderForm')]
     public function refreshOrderForm(): void
     {
-        $fresh = $this->getRecord()->refresh();
+        $fresh = $this->order()->refresh();
 
         foreach (['subtotal', 'discount_amount', 'shipping_cost', 'vat_amount', 'grand_total'] as $field) {
             $this->data[$field] = (string) $fresh->{$field};
@@ -142,7 +144,7 @@ class EditOrder extends EditRecord
                 ->action(function (): void {
                     $data = $this->data;
                     $r = app(OrderService::class)->calculateFull(
-                        $this->getRecord(),
+                        $this->order(),
                         $data['shipping_country_code'] ?? null,
                         filled($data['shipping_method_id'] ?? null) ? (int) $data['shipping_method_id'] : null,
                         filled($data['coupon_id'] ?? null) ? (int) $data['coupon_id'] : null,
@@ -165,7 +167,7 @@ class EditOrder extends EditRecord
             Actions\ViewAction::make()
                 ->label('View Order')
                 ->color('gray'),
-            Actions\RestoreAction::make()->visible(fn (): bool => $this->getRecord()->trashed() && OrderResource::adminCan('delete orders')),
+            Actions\RestoreAction::make()->visible(fn (): bool => $this->order()->trashed() && OrderResource::adminCan('delete orders')),
             Actions\ActionGroup::make([
                 Actions\DeleteAction::make()
                     ->modalHeading('Delete Order')
@@ -185,12 +187,24 @@ class EditOrder extends EditRecord
     {
         return [
             OrderItemsRelationManager::class,
-            \App\Filament\Resources\OrderResource\RelationManagers\OrderShipmentsRelationManager::class,
+            OrderShipmentsRelationManager::class,
             PaymentRelationManager::class,
             RefundRequestRelationManager::class,
             OrderNotesRelationManager::class,
             OrderStatusHistoryRelationManager::class,
             OrderChangeLogRelationManager::class,
         ];
+    }
+
+    /** The order this page edits. */
+    private function order(): Order
+    {
+        $order = $this->getRecord();
+
+        if (! $order instanceof Order) {
+            throw new \LogicException('This page edits an order.');
+        }
+
+        return $order;
     }
 }

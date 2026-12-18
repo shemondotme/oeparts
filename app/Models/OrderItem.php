@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class OrderItem extends Model
 {
@@ -46,8 +47,8 @@ class OrderItem extends Model
         return bcdiv(bcmul($margin, '100', 4), (string) $this->total_price, 1);
     }
 
-    /** @return BelongsTo<Order, $this> */
-    public function shipmentItems(): \Illuminate\Database\Eloquent\Relations\HasMany
+    /** @return HasMany<OrderShipmentItem, $this> */
+    public function shipmentItems(): HasMany
     {
         return $this->hasMany(OrderShipmentItem::class);
     }
@@ -58,6 +59,7 @@ class OrderItem extends Model
         return (int) $this->shipmentItems()->sum('quantity');
     }
 
+    /** @return BelongsTo<Order, $this> */
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);

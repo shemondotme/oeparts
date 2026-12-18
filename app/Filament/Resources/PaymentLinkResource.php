@@ -97,7 +97,7 @@ class PaymentLinkResource extends Resource
                 Tables\Columns\TextColumn::make('ref')
                     ->label('Link')
                     ->searchable()
-                    ->fontMono(),
+                    ->fontFamily('mono'),
                 Tables\Columns\TextColumn::make('for')
                     ->label('For')
                     ->state(fn (PaymentLink $record): string => $record->description ?: '—')
@@ -116,7 +116,7 @@ class PaymentLinkResource extends Resource
                 Tables\Columns\TextColumn::make('amount')
                     ->formatStateUsing(fn ($state, PaymentLink $record): string => format_price($state, $record->currency))
                     ->sortable()
-                    ->fontMono()
+                    ->fontFamily('mono')
                     ->alignEnd(),
                 Tables\Columns\TextColumn::make('status')
                     ->badge()
@@ -136,7 +136,7 @@ class PaymentLinkResource extends Resource
                     ->label('Created')
                     ->dateTime('d M Y H:i')
                     ->sortable()
-                    ->fontMono(),
+                    ->fontFamily('mono'),
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([

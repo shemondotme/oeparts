@@ -6,7 +6,9 @@ use App\Filament\Resources\OrderResource;
 use App\Filament\Support\AdminUi;
 use App\Models\Carrier;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\OrderShipment;
+use App\Models\OrderShipmentItem;
 use App\Services\OrderService;
 use Filament\Actions;
 use Filament\Forms;
@@ -31,11 +33,10 @@ class OrderShipmentsRelationManager extends RelationManager
     /** @return array<int, string> order_item_id => "OEM — open qty" for lines that still have something to ship */
     private function openLines(): array
     {
-        /** @var Order $order */
-        $order = $this->getOwnerRecord();
+        $order = $this->order();
 
         return $order->items()->get()
-            ->mapWithKeys(function ($item): array {
+            ->mapWithKeys(function (OrderItem $item): array {
                 $open = $item->quantity - $item->shippedQuantity();
 
                 return $open > 0 ? [$item->id => "{$item->oem_number_snapshot} — {$open} left to ship"] : [];
@@ -47,7 +48,7 @@ class OrderShipmentsRelationManager extends RelationManager
         if (! $itemId) {
             return 1;
         }
-        $item = $this->getOwnerRecord()->items()->find($itemId);
+        $item = $this->order()->items()->find($itemId);
 
         return $item ? max(1, $item->quantity - $item->shippedQuantity()) : 1;
     }
@@ -78,11 +79,11 @@ class OrderShipmentsRelationManager extends RelationManager
             ->columns([
                 Tables\Columns\TextColumn::make('shipped_at')->label('Shipped')->dateTime('M j, Y H:i')->sortable(),
                 Tables\Columns\TextColumn::make('carrier.name')->label('Carrier')->default('—'),
-                Tables\Columns\TextColumn::make('tracking_number')->label('Tracking')->fontMono()->copyable()->default('—'),
+                Tables\Columns\TextColumn::make('tracking_number')->label('Tracking')->fontFamily('mono')->copyable()->default('—'),
                 Tables\Columns\TextColumn::make('contents')
                     ->label('Contents')
                     ->getStateUsing(fn (OrderShipment $record): string => $record->items
-                        ->map(fn ($i) => $i->quantity.' × '.($i->orderItem?->oem_number_snapshot ?? '?'))
+                        ->map(fn (OrderShipmentItem $i) => $i->quantity.' × '.($i->orderItem->oem_number_snapshot ?? '?'))
                         ->implode(', '))
                     ->wrap(),
                 Tables\Columns\TextColumn::make('tracking_emailed_at')->label('Emailed')->dateTime('M j, Y H:i')->default('Not sent')->color('gray'),
@@ -96,7 +97,7 @@ class OrderShipmentsRelationManager extends RelationManager
                     ->schema(fn (Schema $schema): Schema => $schema->components([
                         Forms\Components\Select::make('carrier_id')->label('Carrier')
                             ->options(fn (): array => $this->carrierOptions())->searchable()->native(false)
-                            ->default(fn (): ?int => $this->getOwnerRecord()->carrier_id),
+                            ->default(fn (): ?int => $this->order()->carrier_id),
                         Forms\Components\TextInput::make('tracking_number')->label('Tracking number')->maxLength(100),
                         Forms\Components\DateTimePicker::make('shipped_at')->label('Shipped on')->default(now())->seconds(false),
                         Forms\Components\Textarea::make('note')->label('Note (internal)')->rows(2)->maxLength(500),
@@ -126,7 +127,7 @@ class OrderShipmentsRelationManager extends RelationManager
 
                         try {
                             return app(OrderService::class)->createShipment(
-                                $this->getOwnerRecord(),
+                                $this->order(),
                                 $data,
                                 $items,
                                 (bool) ($data['email_tracking'] ?? false),
@@ -155,5 +156,17 @@ class OrderShipmentsRelationManager extends RelationManager
                 Actions\DeleteAction::make()->visible(fn (): bool => OrderResource::adminCan('edit orders')),
             ])
             ->defaultSort('shipped_at', 'desc');
+    }
+
+    /** The order this list belongs to. */
+    private function order(): Order
+    {
+        $order = $this->getOwnerRecord();
+
+        if (! $order instanceof Order) {
+            throw new \LogicException('This list belongs to an order.');
+        }
+
+        return $order;
     }
 }

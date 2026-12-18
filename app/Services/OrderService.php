@@ -15,6 +15,7 @@ use App\Models\OrderItem;
 use App\Models\OrderShipment;
 use App\Models\OrderStatusHistory;
 use App\Services\Instance\SafeMode;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -171,7 +172,13 @@ class OrderService
     /** Email the tracking details of one parcel to the customer. */
     public function emailShipment(OrderShipment $shipment): void
     {
-        SendTrackingUpdateEmail::dispatch($shipment->order, null, $shipment);
+        $order = $shipment->order;
+
+        if ($order === null) {
+            return;
+        }
+
+        SendTrackingUpdateEmail::dispatch($order, null, $shipment);
         $shipment->forceFill(['tracking_emailed_at' => now()])->save();
     }
 
@@ -196,7 +203,7 @@ class OrderService
         }
     }
 
-/**
+    /**
      * Admin override: move an order to ANY status, forwards or backwards (re-open a cancelled order, undo a
      * shipment, mark a pending order delivered …). The normal customer-facing flow keeps its strict rules in
      * transitionStatus(); this is the back-office escape hatch, so it only needs a reason.
@@ -452,7 +459,7 @@ class OrderService
     {
         $r = $this->calculateFull($order, $order->shipping_country_code, $order->shipping_method_id, $order->coupon_id, (bool) $order->vat_exempt, (string) $order->urgent_processing_fee, (string) $order->handling_fee);
 
-        return \Illuminate\Support\Arr::only($r, ['subtotal', 'discount_amount', 'shipping_cost', 'vat_amount', 'grand_total']);
+        return Arr::only($r, ['subtotal', 'discount_amount', 'shipping_cost', 'vat_amount', 'grand_total']);
     }
 
     /**

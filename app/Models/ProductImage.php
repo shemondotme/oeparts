@@ -7,6 +7,20 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * (The table is made through SafeSchema, which static analysis cannot read, so the columns are named here.)
+ *
+ * @property int $id
+ * @property int $product_id
+ * @property string|null $path
+ * @property string|null $source_url
+ * @property string|null $thumbnail_path
+ * @property string|null $medium_path
+ * @property array<string, string>|null $alt_text
+ * @property bool $is_featured
+ * @property int $sort_order
+ * @property-read Product|null $product
+ */
 class ProductImage extends Model
 {
     use HasFactory;

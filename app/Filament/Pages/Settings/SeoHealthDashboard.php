@@ -115,7 +115,7 @@ class SeoHealthDashboard extends Page
      * rather than repurposing LocaleRegistry's field for a second meaning.
      * Falls back to the language name for any locale not in this map.
      *
-     * @var array<string, string>
+     * @var array{int, int}
      */
     // [seconds a figure counts as fresh, seconds a stale one may still be shown while it is refreshed]
     private const TTL = [300, 86400];
