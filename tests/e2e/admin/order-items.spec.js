@@ -19,11 +19,13 @@ test('order items: create, edit, and delete a line item recalculates order total
 
     await page.goto(`/admin/orders/${orderId}/edit`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('nav.fi-topbar');
-    await page.mouse.wheel(0, 2000);
-    await page.getByRole('button', { name: /new order item/i }).waitFor({ timeout: 20000 });
+    // The relation-manager tabs sit below a long edit form and load when they scroll into view (x-intersect): bring
+    // the tab panel itself into view rather than scrolling a fixed distance.
+    await page.getByRole('tabpanel').first().scrollIntoViewIfNeeded();
+    await page.getByRole('button', { name: 'Add part', exact: true }).waitFor({ timeout: 20000 });
 
     // Create
-    await page.getByRole('button', { name: /new order item/i }).click();
+    await page.getByRole('button', { name: 'Add part', exact: true }).click();
     await page.locator('[id="mountedActionSchema0.oem_number_snapshot"]').waitFor({ timeout: 10000 });
     await page.locator('[id="mountedActionSchema0.oem_number_snapshot"]').fill(oem);
     await page.locator('[id="mountedActionSchema0.manufacturer_snapshot"]').fill('E2E Test Manufacturer');
@@ -64,7 +66,9 @@ test('order items: create, edit, and delete a line item recalculates order total
     // scoping matched zero elements and timed out waiting for a button that
     // was genuinely on screen the whole time.
     await row.getByRole('button', { name: 'Delete', exact: true }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+    // The delete modal now carries a "put the part back in stock" switch, which makes it a form dialog rather than a
+    // plain confirmation (alertdialog): accept either.
+    await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Delete', exact: true }).click();
     await page.waitForTimeout(1500);
 
     // .last(): same notification-stacking reasoning as the EDIT step above.

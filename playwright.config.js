@@ -60,7 +60,7 @@ export default defineConfig({
     retries: process.env.CI ? 1 : 0,
     reporter: 'list',
     use: {
-        baseURL: 'http://oeparts.test',
+        baseURL: process.env.OE_E2E_BASE_URL || 'http://oeparts.test',
         trace: 'on-first-retry',
         screenshot: 'only-on-failure',
     },

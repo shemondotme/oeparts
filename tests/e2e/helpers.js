@@ -16,8 +16,14 @@ const ADMIN_PASSWORD = 'superadmin@oeparts';
  * e2e fixture command must go through the laravel.test container, not a
  * host-side `php` binary.
  */
+/**
+ * How artisan is reached. Default: the Docker Sail container. OE_E2E_ARTISAN points it elsewhere, e.g. a local PHP
+ * without Docker: OE_E2E_ARTISAN="C:/php/php.exe C:/sites/oeparts-e2e/artisan" (with OE_E2E_BASE_URL for the address).
+ */
+export const ARTISAN = process.env.OE_E2E_ARTISAN || 'docker compose exec -T laravel.test php artisan';
+
 export function artisan(command) {
-    execSync(`docker compose exec -T laravel.test php artisan ${shellSafe(command)}`, { stdio: 'inherit' });
+    execSync(`${ARTISAN} ${shellSafe(command)}`, { stdio: 'inherit' });
 }
 
 /**
@@ -35,7 +41,7 @@ function shellSafe(command) {
  * record id), not just a fire-and-forget side effect.
  */
 export function artisanOutput(command) {
-    return execSync(`docker compose exec -T laravel.test php artisan ${shellSafe(command)}`, { encoding: 'utf8' });
+    return execSync(`${ARTISAN} ${shellSafe(command)}`, { encoding: 'utf8' });
 }
 
 /**
