@@ -127,7 +127,7 @@ const RESOURCES = [
         fill: async (page, u) => {
             await fillText(page, 'name.en', `E2E Manufacturer ${u}`);
             await fillText(page, 'slug', `e2e-manufacturer-${u}`);
-            await selectOption(page, 'country_code', 'DE');
+            await selectOptionByText(page, 'country_code', 'Germany'); // The country list is every country (only the first 50 are drawn until you search): search by name.
         },
     },
     {
@@ -232,7 +232,7 @@ const RESOURCES = [
             await fillText(page, 'shipping_address_line1', 'Teststrasse 1');
             await fillText(page, 'shipping_city', 'Berlin');
             await fillText(page, 'shipping_postal_code', '10115');
-            await selectOption(page, 'shipping_country_code', 'DE');
+            await selectOptionByText(page, 'shipping_country_code', 'Germany'); // The country list is every country (only the first 50 are drawn until you search): search by name.
             await selectOption(page, 'shipping_method_id', '1');
             await selectOption(page, 'payment_method', 'bank_transfer');
             await fillText(page, 'subtotal', '100.00');

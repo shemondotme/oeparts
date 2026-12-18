@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { fillText, selectOption } from './helpers.js';
+import { fillText, selectOption, selectOptionByText } from './helpers.js';
 import { artisan, artisanOutput } from '../helpers.js';
 
 /**
@@ -16,13 +16,15 @@ test('custom invoice: catalog part, export treatment, live totals, saved PDF', a
     await fillText(page, 'client_name', 'E2E Invoice Client');
     await fillText(page, 'client_address_line1', 'Teststrasse 1');
     await fillText(page, 'client_city', 'Tokyo');
-    await selectOption(page, 'client_country_code', 'JP');
+    await selectOptionByText(page, 'client_country_code', 'Japan'); // The country list is every country (only the first 50 are drawn until you search): search by name.
 
     // Pick a catalog part in the first line.
     const row = page.locator('.fi-fo-repeater-item').first();
     await row.locator('.fi-select-input-btn').first().click();
-    await row.getByPlaceholder('Start typing to search...').fill('ALF-000002');
-    const option = row.locator('[role="option"]').first();
+    // A line also has a searchable select under "More options": use the search box of the panel that is open.
+    const panel = row.locator('.fi-dropdown-panel[role="listbox"]:visible');
+    await panel.getByPlaceholder('Start typing to search...').fill('ALF-000002');
+    const option = panel.locator('[role="option"]').first();
     await expect(option).toBeVisible({ timeout: 15000 });
     await option.click();
 
@@ -30,6 +32,12 @@ test('custom invoice: catalog part, export treatment, live totals, saved PDF', a
     await expect(row.locator('input[id$=".part_number"]')).toHaveValue('ALF-000002', { timeout: 15000 });
     const price = parseFloat(await row.locator('input[id$=".unit_price"]').inputValue());
     expect(price).toBeGreaterThan(0);
+
+    // Japan makes the form suggest "Export" (0%) by itself; choose Standard first so the VAT line shows a rate.
+    await page.locator('[id="form.vat_treatment"]').selectOption('standard').catch(async () => {
+        await page.locator('[id="form.vat_treatment"]').click();
+        await page.getByRole('option', { name: /^Standard/ }).click();
+    });
 
     // Standard VAT: the live totals include VAT, so TOTAL is above the price.
     const preview = page.getByText(/TOTAL/).first();

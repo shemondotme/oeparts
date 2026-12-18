@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { fillText, selectOption, uniqueSuffix } from './helpers.js';
+import { fillText, selectOption, selectOptionByText, uniqueSuffix } from './helpers.js';
 import { artisan } from '../helpers.js';
 
 /**
@@ -16,7 +16,7 @@ test('admin order: a catalog part drives the unit price and the totals', async (
     await page.waitForTimeout(1000);
 
     // 1. Destination + shipping method (the totals depend on both).
-    await selectOption(page, 'shipping_country_code', 'DE');
+    await selectOptionByText(page, 'shipping_country_code', 'Germany'); // The country list is every country (only the first 50 are drawn until you search): search by name.
     await selectOption(page, 'shipping_method_id', '1');
 
     // 2. Search the part in the first (default) item row.
