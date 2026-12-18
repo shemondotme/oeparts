@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here.
 
-## Unreleased
+## 2.4.0 — 2026-12-18
 
 #### Added — keep parts of the live site during an import
 - **Bring local work back without losing new orders.** The import wizard has a new choice, "Keep these parts of THIS site as they are". A kept part is not emptied, nothing of the package goes into it, and its default data is not put back. Pick Customers, Sales, Sales files, Invoicing, Marketing and Carts to keep every order, customer, part inquiry, contact message, invoice and newsletter sign-up that came in on the live shop after the copy was made, while the catalog, content and settings come from your local work. A kept part wins over a chosen one. What a kept part cannot work without is kept too, and the wizard says so.
@@ -43,8 +43,6 @@ All notable changes to this project are documented here.
 - **Changing the country, coupon, shipping method or VAT-exempt on an existing order set every total to 0.** The totals now stay as they are until you press Recalculate totals.
 - **Adding or changing a part left the old VAT on the order.** The VAT now follows the items at the rate the order already carried.
 - **A duplicate invoice number gave a raw database error.** It now says the number is already used.
-
-## 2.4.0 — 2026-12-17
 
 #### Added — payment links
 - **One payment link for an order, a custom invoice or a free amount.** A link is a stable address, `/{lang}/pay/{token}`, that anyone can open from an email without logging in. The page shows what is due and a "Pay now" button; only that button (a POST) opens the payment page, so mail scanners and link previews that fetch the address never start a payment. The token is a public reference plus a signature made with the site's secret key, so the database alone cannot be turned into working links, and the same address can be rebuilt for a reminder. A link for an order stops at the moment the unpaid-order sweep would cancel the order; a link for an invoice or a free amount stays valid for 30 days (Settings > Store Operations > Orders Policy). The pages are `noindex`, not cached, listed under `Disallow` in robots.txt, and never name the payment provider; they are written in English, German, Spanish, French and Lithuanian.
