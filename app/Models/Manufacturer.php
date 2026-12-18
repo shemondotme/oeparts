@@ -5,9 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
+use Illuminate\Support\Facades\Cache;
 
 class Manufacturer extends Model
 {
@@ -75,7 +76,7 @@ class Manufacturer extends Model
      */
     public static function productCounts(): array
     {
-        return \Illuminate\Support\Facades\Cache::flexible(self::PRODUCT_COUNTS_KEY, [300, 86400], fn (): array => self::countProducts());
+        return Cache::flexible(self::PRODUCT_COUNTS_KEY, [300, 86400], fn (): array => self::countProducts());
     }
 
     /**
@@ -84,7 +85,7 @@ class Manufacturer extends Model
      */
     public static function warmProductCounts(): void
     {
-        \Illuminate\Support\Facades\Cache::putMany([
+        Cache::putMany([
             self::PRODUCT_COUNTS_KEY => self::countProducts(),
             'illuminate:cache:flexible:created:'.self::PRODUCT_COUNTS_KEY => now()->getTimestamp(),
         ], 86400);

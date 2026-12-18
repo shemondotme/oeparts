@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\MediaFile;
 use App\Models\ProductImage;
 use App\Services\ProductImageMediaSync;
 use Illuminate\Console\Command;
@@ -22,7 +23,7 @@ class SyncProductImagesToMedia extends Command
     {
         $dry = (bool) $this->option('dry-run');
         $disk = Storage::disk((string) config('media.disk', 'public'));
-        $known = \App\Models\MediaFile::query()->pluck('file_path')->flip();
+        $known = MediaFile::query()->pluck('file_path')->flip();
 
         $added = $already = $missing = 0;
 

@@ -76,7 +76,7 @@ class RobotsAndSitemapControlsTest extends TestCase
     #[Test]
     public function extra_rules_land_in_the_wildcard_group_before_the_per_bot_groups(): void
     {
-        $this->setting('crawlers', 'robots_custom_rules', "Disallow: /en/internal/");
+        $this->setting('crawlers', 'robots_custom_rules', 'Disallow: /en/internal/');
         $this->setting('crawlers', 'ai_bot_rules', json_encode([['user_agent' => 'GPTBot', 'action' => 'block']]), 'json');
         $this->withoutMiddleware(RedirectIfNotInstalled::class);
         $this->app['env'] = 'production';
@@ -91,7 +91,7 @@ class RobotsAndSitemapControlsTest extends TestCase
     #[Test]
     public function the_extra_rules_never_apply_outside_production(): void
     {
-        $this->setting('crawlers', 'robots_custom_rules', "Disallow: /en/internal/");
+        $this->setting('crawlers', 'robots_custom_rules', 'Disallow: /en/internal/');
 
         $this->assertStringNotContainsString('/en/internal/', $this->get('/robots.txt')->getContent());
     }

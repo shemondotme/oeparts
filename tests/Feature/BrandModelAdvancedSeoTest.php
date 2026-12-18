@@ -8,6 +8,7 @@ use App\Models\Admin;
 use App\Models\CarModel;
 use App\Models\Condition;
 use App\Models\Manufacturer;
+use App\Models\MediaFile;
 use App\Models\Product;
 use App\Models\SeoMeta;
 use App\Services\SitemapService;
@@ -125,7 +126,7 @@ class BrandModelAdvancedSeoTest extends TestCase
     #[Test]
     public function a_brand_shares_its_logo_as_the_social_image_when_it_has_one(): void
     {
-        $logo = \App\Models\MediaFile::create(['file_name' => 'acme.png', 'file_path' => 'media/acme.png', 'file_url' => 'https://cdn.example.org/media/acme.png', 'mime_type' => 'image/png', 'size' => 100, 'uploaded_by' => Admin::factory()->create()->id]);
+        $logo = MediaFile::create(['file_name' => 'acme.png', 'file_path' => 'media/acme.png', 'file_url' => 'https://cdn.example.org/media/acme.png', 'mime_type' => 'image/png', 'size' => 100, 'uploaded_by' => Admin::factory()->create()->id]);
         $this->brand(['logo_id' => $logo->id]);
 
         $html = $this->get('/en/brand/acme')->getContent();

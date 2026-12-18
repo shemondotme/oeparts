@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\SeoAuditMonitor;
+use App\Services\SeoAuditService;
 use Illuminate\Console\Command;
 
 class SeoAuditCommand extends Command
@@ -27,7 +28,7 @@ class SeoAuditCommand extends Command
 
         // Off-request, once a day: the catalog-wide count the audit page would otherwise compute while someone waits.
         try {
-            app(\App\Services\SeoAuditService::class)->warmCatalogCounts();
+            app(SeoAuditService::class)->warmCatalogCounts();
         } catch (\Throwable $e) {
             $this->warn('Could not refresh the catalog counts: '.$e->getMessage());
         }

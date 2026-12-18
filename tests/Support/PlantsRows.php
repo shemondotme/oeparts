@@ -2,6 +2,7 @@
 
 namespace Tests\Support;
 
+use App\Models\Admin;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -27,7 +28,7 @@ trait PlantsRows
         if ($spatieRole !== null) {
             $role = DB::table('roles')->where('name', $spatieRole)->where('guard_name', 'admin')->value('id')
                 ?? DB::table('roles')->insertGetId(['name' => $spatieRole, 'guard_name' => 'admin', 'created_at' => now(), 'updated_at' => now()]);
-            DB::table('model_has_roles')->insert(['role_id' => $role, 'model_type' => \App\Models\Admin::class, 'model_id' => $id]);
+            DB::table('model_has_roles')->insert(['role_id' => $role, 'model_type' => Admin::class, 'model_id' => $id]);
         }
 
         return $id;

@@ -4,8 +4,8 @@ namespace App\Jobs;
 
 use App\Enums\RedirectType;
 use App\Models\Redirect;
-use App\Services\RedirectPattern;
 use App\Services\RedirectLoopDetector;
+use App\Services\RedirectPattern;
 use App\Support\AdminNotifier;
 use Filament\Notifications\Notification;
 use Illuminate\Bus\Queueable;

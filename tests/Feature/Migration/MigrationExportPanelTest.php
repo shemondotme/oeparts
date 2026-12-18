@@ -3,6 +3,8 @@
 namespace Tests\Feature\Migration;
 
 use App\Filament\Pages\System\MigrationDashboard;
+use App\Filament\Widgets\Migration\MigrationHistoryTable;
+use App\Filament\Widgets\Migration\MigrationPackagesTable;
 use App\Models\Admin;
 use App\Models\BackupRun;
 use App\Models\Product;
@@ -169,8 +171,8 @@ class MigrationExportPanelTest extends TestCase
         $admin->syncRoles([]);
         $this->actingAs($admin->fresh(), 'admin');
 
-        $this->assertFalse(\App\Filament\Widgets\Migration\MigrationPackagesTable::canView());
-        $this->assertTrue(\App\Filament\Widgets\Migration\MigrationHistoryTable::canView());
+        $this->assertFalse(MigrationPackagesTable::canView());
+        $this->assertTrue(MigrationHistoryTable::canView());
     }
 
     #[Test]

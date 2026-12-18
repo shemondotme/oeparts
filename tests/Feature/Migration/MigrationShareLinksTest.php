@@ -317,7 +317,7 @@ class MigrationShareLinksTest extends TestCase
         file_put_contents($this->dir.'/exports/'.$name, 'OEPARTS1'.random_bytes(500));
         file_put_contents($this->dir.'/exports/'.$name.'.json', json_encode(['expires_at' => now()->addDays(7)->toIso8601String()]));
 
-        Livewire::test(\App\Filament\Widgets\Migration\MigrationPackagesTable::class)
+        Livewire::test(MigrationPackagesTable::class)
             ->assertSee($name)
             ->callTableAction('delete', $name, ['password' => 'password'])
             ->assertDontSee($name);

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\ContentStatus;
+use App\Http\Middleware\RedirectIfNotInstalled;
 use App\Models\Admin;
 use App\Models\BlogPost;
 use App\Models\CarModel;
@@ -181,7 +182,7 @@ class SeoIndexingHygieneTest extends TestCase
     {
         // Forcing 'production' also defeats RedirectIfNotInstalled's testing
         // carve-out, so that middleware needs its own explicit bypass.
-        $this->withoutMiddleware(\App\Http\Middleware\RedirectIfNotInstalled::class);
+        $this->withoutMiddleware(RedirectIfNotInstalled::class);
         $this->app['env'] = 'production';
 
         $body = $this->get('/robots.txt')->getContent();

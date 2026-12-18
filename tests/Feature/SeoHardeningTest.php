@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\RedirectType;
+use App\Models\CarModel;
 use App\Models\Condition;
 use App\Models\Manufacturer;
 use App\Models\Product;
@@ -11,7 +12,9 @@ use App\Models\Setting;
 use App\Services\SeoService;
 use App\Services\SettingsService;
 use App\Services\SitemapService;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -175,8 +178,8 @@ class SeoHardeningTest extends TestCase
         $this->setting('seo', 'canonical_host', 'OeParts.Com');
 
         // Built directly (not via $this->get()) so the request really arrives on oeparts.com.
-        $request = \Illuminate\Http\Request::create('http://oeparts.com/en/parts', 'GET');
-        $response = $this->createTestResponse($this->app->make(\Illuminate\Contracts\Http\Kernel::class)->handle($request), $request);
+        $request = Request::create('http://oeparts.com/en/parts', 'GET');
+        $response = $this->createTestResponse($this->app->make(Kernel::class)->handle($request), $request);
 
         $response->assertStatus(200);
     }
@@ -187,8 +190,8 @@ class SeoHardeningTest extends TestCase
         config(['app.url' => 'http://localhost']);
         $this->setting('seo', 'canonical_host', 'https://oeparts.com/');
 
-        $request = \Illuminate\Http\Request::create('http://oeparts.com/en/parts', 'GET');
-        $response = $this->createTestResponse($this->app->make(\Illuminate\Contracts\Http\Kernel::class)->handle($request), $request);
+        $request = Request::create('http://oeparts.com/en/parts', 'GET');
+        $response = $this->createTestResponse($this->app->make(Kernel::class)->handle($request), $request);
 
         $response->assertStatus(200);
     }
@@ -289,8 +292,8 @@ class SeoHardeningTest extends TestCase
 
         $product = $this->product('FIT1');
         $product->update(['warranty_months' => 12]);
-        $model = \App\Models\CarModel::create(['manufacturer_id' => $product->manufacturer_id, 'name' => 'Golf', 'slug' => 'golf', 'is_active' => true]);
-        $inactive = \App\Models\CarModel::create(['manufacturer_id' => $product->manufacturer_id, 'name' => 'Hidden', 'slug' => 'hidden', 'is_active' => false]);
+        $model = CarModel::create(['manufacturer_id' => $product->manufacturer_id, 'name' => 'Golf', 'slug' => 'golf', 'is_active' => true]);
+        $inactive = CarModel::create(['manufacturer_id' => $product->manufacturer_id, 'name' => 'Hidden', 'slug' => 'hidden', 'is_active' => false]);
         $product->carModels()->attach([$model->id, $inactive->id]);
 
         $data = json_decode(strip_tags(app(SeoService::class)->jsonLd('product', $product->fresh()->load(['manufacturer', 'crossReferences', 'images', 'condition']))), true);

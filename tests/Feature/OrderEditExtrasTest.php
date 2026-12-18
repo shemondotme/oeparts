@@ -30,6 +30,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /**
@@ -241,7 +242,7 @@ class OrderEditExtrasTest extends TestCase
     public function the_new_permissions_are_granted_to_everyone_who_could_edit_orders(): void
     {
         foreach (['manager', 'admin'] as $role) {
-            $r = \Spatie\Permission\Models\Role::findByName($role, 'admin');
+            $r = Role::findByName($role, 'admin');
             foreach (['change order status', 'edit order amounts', 'delete orders'] as $p) {
                 $this->assertTrue($r->hasPermissionTo($p), "{$role} lacks {$p}");
             }

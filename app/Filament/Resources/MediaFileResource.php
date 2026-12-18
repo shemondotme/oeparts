@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\MediaFileResource\Pages;
 use App\Filament\Support\AdminUi;
 use App\Models\MediaFile;
+use App\Models\MediaFolder;
 use App\Services\ImageOptimizationService;
 use App\Services\UploadedImageSanitizer;
 use Filament\Actions;
@@ -288,7 +289,7 @@ class MediaFileResource extends Resource
 
                 MediaFile::create([
                     'uploaded_by' => auth('admin')->id(),
-                    'folder_id' => \App\Models\MediaFolder::forKey('unsorted')?->id,
+                    'folder_id' => MediaFolder::forKey('unsorted')?->id,
                     'kind' => 'image',
                     'file_name' => $data['original_name'] ?? basename($path),
                     'file_path' => $path,

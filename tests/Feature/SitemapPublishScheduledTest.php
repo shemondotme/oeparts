@@ -8,6 +8,7 @@ use App\Models\Admin;
 use App\Models\BlogPost;
 use App\Services\SettingsService;
 use App\Services\SitemapService;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
@@ -67,7 +68,7 @@ class SitemapPublishScheduledTest extends TestCase
     #[Test]
     public function the_command_is_on_the_schedule(): void
     {
-        $this->assertTrue(collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
+        $this->assertTrue(collect(app(Schedule::class)->events())
             ->contains(fn ($e) => str_contains((string) $e->command, 'sitemap:publish-scheduled')));
     }
 }

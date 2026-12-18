@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Services\ExternalLinkChecker;
+use App\Services\SeoAuditService;
 use App\Support\AdminNotifier;
 use Filament\Notifications\Notification;
 use Illuminate\Bus\Queueable;
@@ -31,7 +32,7 @@ class CheckExternalLinks implements ShouldQueue
     public function handle(ExternalLinkChecker $checker): void
     {
         $result = $checker->run();
-        Cache::forget(\App\Services\SeoAuditService::LINKS_CACHE_KEY);
+        Cache::forget(SeoAuditService::LINKS_CACHE_KEY);
 
         try {
             $broken = count($result['broken']);

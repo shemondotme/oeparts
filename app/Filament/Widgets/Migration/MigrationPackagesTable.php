@@ -2,7 +2,6 @@
 
 namespace App\Filament\Widgets\Migration;
 
-use App\Filament\Pages\System\MigrationDashboard;
 use App\Filament\Widgets\Migration\Concerns\ConfirmsPassword;
 use App\Http\Controllers\Admin\MigrationPackageDownloadController;
 use App\Models\PackageShareLink;

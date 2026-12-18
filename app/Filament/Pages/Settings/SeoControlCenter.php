@@ -2,8 +2,8 @@
 
 namespace App\Filament\Pages\Settings;
 
-use App\Support\SettingFormState;
 use App\Enums\SettingType;
+use App\Filament\Forms\Components\MediaPicker;
 use App\Filament\Resources\RedirectResource;
 use App\Filament\Resources\SeoMetaResource;
 use App\Filament\Support\AdminUi;
@@ -12,10 +12,14 @@ use App\Models\ActivityLog;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Services\CloudflareService;
+use App\Services\Instance\SafeMode;
 use App\Services\SeoSettingsTransfer;
 use App\Services\SettingsService;
+use App\Services\SitemapService;
 use App\Support\EncryptedSettingValue;
+use App\Support\LocaleRegistry;
 use App\Support\RobotsCustomRules;
+use App\Support\SettingFormState;
 use Database\Seeders\SettingsSeeder;
 use Filament\Actions\Action;
 use Filament\Forms;
@@ -202,7 +206,7 @@ class SeoControlCenter extends SettingsPage
                 }
 
                 try {
-                    $files = app(\App\Services\SitemapService::class)->generateAll(['pages', 'blog', 'brands', 'models']);
+                    $files = app(SitemapService::class)->generateAll(['pages', 'blog', 'brands', 'models']);
                 } catch (\Throwable $e) {
                     Notification::make()->title('Sitemap update failed')->body($e->getMessage())->danger()->send();
 
@@ -244,7 +248,7 @@ class SeoControlCenter extends SettingsPage
         // site whose .env still says local/staging is invisible to Google.
         // (A deliberate staging/quarantine copy is handled by SafeMode, which
         // is expected to block.)
-        $isCopy = app(\App\Services\Instance\SafeMode::class)->isCopy();
+        $isCopy = app(SafeMode::class)->isCopy();
         if (! $isCopy && ! app()->environment('production')) {
             $warnings[] = 'APP_ENV is "'.app()->environment().'", not "production": robots.txt currently tells every search engine to stay away (Disallow: /). Set APP_ENV=production in .env on the live site.';
         }
@@ -525,8 +529,8 @@ class SeoControlCenter extends SettingsPage
                     ->schema([
                         Forms\Components\CheckboxList::make('indexed_locales')
                             ->label('Languages that may appear in search')
-                            ->options(fn (): array => collect(\App\Support\LocaleRegistry::languages())->mapWithKeys(fn (array $l): array => [$l['code'] => $l['name'].' ('.$l['code'].')'])->all())
-                            ->default(fn (): array => \App\Support\LocaleRegistry::codes())
+                            ->options(fn (): array => collect(LocaleRegistry::languages())->mapWithKeys(fn (array $l): array => [$l['code'] => $l['name'].' ('.$l['code'].')'])->all())
+                            ->default(fn (): array => LocaleRegistry::codes())
                             ->columns(3)
                             ->bulkToggleable(),
                     ]),
@@ -916,7 +920,7 @@ class SeoControlCenter extends SettingsPage
                 Section::make('Open Graph Defaults')
                     ->description('Default meta shares rendered across social feeds (Facebook, LinkedIn, Discord). Site name is taken automatically from General Settings.')
                     ->schema([
-                        \App\Filament\Forms\Components\MediaPicker::make('default_og_image')
+                        MediaPicker::make('default_og_image')
                             ->label('Default OG Fallback Image')
                             ->folder('seo')
                             ->storesPath()

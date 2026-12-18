@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\Settings\SeoAudit;
 use App\Filament\Pages\Settings\SeoSetupWizard;
 use App\Models\Admin;
 use Database\Seeders\AdminSeeder;
@@ -46,7 +47,7 @@ class SeoSetupWizardTest extends TestCase
             ])
             ->call('finish')
             ->assertHasNoFormErrors()
-            ->assertRedirect(\App\Filament\Pages\Settings\SeoAudit::getUrl());
+            ->assertRedirect(SeoAudit::getUrl());
 
         $this->assertSame('shop.example.org', settings('seo.canonical_host'));
         $this->assertSame('abc123', settings('seo.google_verification'));

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\ContentStatus;
 use App\Models\Admin;
 use App\Models\BlogPost;
+use App\Models\MediaFile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -64,7 +65,7 @@ class BlogUntranslatedLocaleTest extends TestCase
     public function the_featured_image_is_sized_and_prioritised_for_the_largest_contentful_paint(): void
     {
         $post = $this->makePost(['en' => '<p>English text.</p>']);
-        $post->update(['featured_image_id' => \App\Models\MediaFile::create([
+        $post->update(['featured_image_id' => MediaFile::create([
             'uploaded_by' => Admin::factory()->create()->id, 'file_name' => 'a.png', 'file_path' => 'media/a.png',
             'file_url' => 'https://oeparts.test/storage/media/a.png', 'mime_type' => 'image/png', 'size' => 10,
         ])->id]);

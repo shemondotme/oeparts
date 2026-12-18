@@ -6,6 +6,7 @@ use App\Models\CarModel;
 use App\Models\Condition;
 use App\Models\Manufacturer;
 use App\Models\Product;
+use App\Models\ProductImage;
 use App\Models\Redirect;
 use App\Models\Setting;
 use App\Services\ProductSlugService;
@@ -453,7 +454,7 @@ class ProductDetailPageTest extends TestCase
     {
         $this->enableDetailPages();
         $product = $this->makeProduct();
-        \App\Models\ProductImage::create([
+        ProductImage::create([
             'product_id' => $product->id, 'path' => 'products/p.jpg', 'medium_path' => 'products/p-m.jpg',
             'is_featured' => true, 'sort_order' => 0,
         ]);

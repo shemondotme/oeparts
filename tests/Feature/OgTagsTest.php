@@ -7,6 +7,8 @@ use App\Models\Admin;
 use App\Models\BlogPost;
 use App\Models\Manufacturer;
 use App\Models\Page;
+use App\Services\SeoAuditService;
+use App\Services\SettingsService;
 use Database\Seeders\LanguagesSeeder;
 use Database\Seeders\SettingsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -57,7 +59,7 @@ class OgTagsTest extends TestCase
 
     public function test_home_page_blog_brand_and_search_pages_all_carry_a_complete_share_card(): void
     {
-        app(\App\Services\SettingsService::class)->set('seo.default_og_image', 'og/default.png');
+        app(SettingsService::class)->set('seo.default_og_image', 'og/default.png');
         $author = Admin::factory()->create()->id;
         Page::create(['title' => ['en' => 'Guide'], 'slug' => 'guide', 'content' => ['en' => '<p>'.str_repeat('Words here. ', 40).'</p>'], 'status' => ContentStatus::Published, 'published_at' => now()->subDay(), 'is_homepage' => false, 'created_by' => $author]);
         BlogPost::create(['title' => ['en' => 'A post'], 'slug' => 'a-post', 'content' => ['en' => '<p>'.str_repeat('Words here. ', 40).'</p>'], 'status' => ContentStatus::Published, 'published_at' => now()->subDay(), 'author_id' => $author]);
@@ -70,11 +72,11 @@ class OgTagsTest extends TestCase
 
     public function test_the_audit_flags_a_missing_default_share_image(): void
     {
-        $ids = fn () => array_column(app(\App\Services\SeoAuditService::class)->run(true)['checks'], 'id');
+        $ids = fn () => array_column(app(SeoAuditService::class)->run(true)['checks'], 'id');
 
         $this->assertContains('share_image', $ids());
 
-        app(\App\Services\SettingsService::class)->set('seo.default_og_image', 'og/default.png');
+        app(SettingsService::class)->set('seo.default_og_image', 'og/default.png');
         $this->assertNotContains('share_image', $ids());
     }
 }

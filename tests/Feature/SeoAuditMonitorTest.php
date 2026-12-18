@@ -6,6 +6,7 @@ use App\Models\Admin;
 use App\Models\Setting;
 use App\Notifications\SeoAuditAlert;
 use App\Services\SeoAuditMonitor;
+use App\Services\SeoAuditService;
 use App\Services\SettingsService;
 use Database\Seeders\RolesSeeder;
 use Database\Seeders\SettingsSeeder;
@@ -158,10 +159,10 @@ class SeoAuditMonitorTest extends TestCase
     #[Test]
     public function the_scheduled_run_skips_the_catalog_wide_photo_count(): void
     {
-        $ids = array_column(app(\App\Services\SeoAuditService::class)->run(skipHeavy: true)['checks'], 'id');
+        $ids = array_column(app(SeoAuditService::class)->run(skipHeavy: true)['checks'], 'id');
 
         $this->assertNotContains('product_images', $ids);
-        $this->assertContains('product_images', array_column(app(\App\Services\SeoAuditService::class)->run()['checks'], 'id'));
+        $this->assertContains('product_images', array_column(app(SeoAuditService::class)->run()['checks'], 'id'));
     }
 
     #[Test]

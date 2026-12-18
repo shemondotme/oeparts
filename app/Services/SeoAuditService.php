@@ -9,6 +9,7 @@ use App\Filament\Resources\CarModelResource;
 use App\Filament\Resources\ManufacturerResource;
 use App\Filament\Resources\NotFoundLogResource;
 use App\Filament\Resources\PageResource;
+use App\Filament\Resources\ProductResource;
 use App\Filament\Resources\RedirectResource;
 use App\Models\BlogPost;
 use App\Models\CarModel;
@@ -23,6 +24,7 @@ use App\Support\PublicBaseUrl;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * The SEO audit: one list of concrete, fixable problems — each with how
@@ -195,7 +197,7 @@ final class SeoAuditService
         foreach ($byTitle as $title => $rows) {
             if (count($rows) > 1) {
                 foreach ($rows as $row) {
-                    $duplicates[] = ['label' => $row['label'].'  —  "'.\Illuminate\Support\Str::limit($title, 50).'"', 'url' => $row['url']];
+                    $duplicates[] = ['label' => $row['label'].'  —  "'.Str::limit($title, 50).'"', 'url' => $row['url']];
                 }
             }
         }
@@ -364,7 +366,7 @@ final class SeoAuditService
         $resource = match ($meta->metable_type) {
             Page::class => PageResource::class,
             BlogPost::class => BlogPostResource::class,
-            Product::class => \App\Filament\Resources\ProductResource::class,
+            Product::class => ProductResource::class,
             default => null,
         };
 

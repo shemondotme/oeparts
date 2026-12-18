@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\GscDailyStat;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -171,12 +172,12 @@ class GoogleSearchConsoleService
             // date cast serializes to a full "Y-m-d 00:00:00" string, which
             // a bare '2026-11-01' lookup does not match on every database —
             // the miss turned a refresh into a duplicate insert.
-            $existing = \App\Models\GscDailyStat::query()->whereDate('stat_date', $date)->first();
+            $existing = GscDailyStat::query()->whereDate('stat_date', $date)->first();
 
             if ($existing) {
                 $existing->update($row + ['recorded_at' => now()]);
             } else {
-                \App\Models\GscDailyStat::create($row + ['stat_date' => $date, 'recorded_at' => now()]);
+                GscDailyStat::create($row + ['stat_date' => $date, 'recorded_at' => now()]);
             }
         }
 

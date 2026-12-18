@@ -1,8 +1,10 @@
 <?php
 
+use App\Services\CacheService;
 use App\Services\Instance\ScheduleGate;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
@@ -43,7 +45,7 @@ Schedule::command('oeparts:cache:warm-admin')->hourlyAt(25)->withoutOverlapping(
 // ...and again within a minute of someone clearing the application cache (the clear leaves a one-off request behind).
 Schedule::command('oeparts:cache:warm-admin')
     ->everyMinute()
-    ->when(fn (): bool => (bool) \Illuminate\Support\Facades\Cache::pull(\App\Services\CacheService::ADMIN_WARM_FLAG))
+    ->when(fn (): bool => (bool) Cache::pull(CacheService::ADMIN_WARM_FLAG))
     ->withoutOverlapping(90)
     ->runInBackground();
 

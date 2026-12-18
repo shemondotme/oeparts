@@ -13,10 +13,12 @@ use App\Filament\Support\SeoFormFields;
 use App\Models\Admin;
 use App\Models\BlogPost;
 use App\Models\CarModel;
+use App\Models\Language;
 use App\Models\Manufacturer;
 use App\Models\MediaFile;
 use App\Models\Page;
 use App\Services\ContentAnalyzer;
+use App\Support\LocaleRegistry;
 use Database\Seeders\AdminSeeder;
 use Database\Seeders\LanguagesSeeder;
 use Database\Seeders\RolesSeeder;
@@ -145,9 +147,9 @@ class SocialPreviewAndSeoScoreTest extends TestCase
 
     public function test_the_list_score_follows_the_default_language(): void
     {
-        \App\Models\Language::query()->update(['is_default' => false]);
-        \App\Models\Language::where('code', 'de')->update(['is_default' => true]);
-        \App\Support\LocaleRegistry::forget();
+        Language::query()->update(['is_default' => false]);
+        Language::where('code', 'de')->update(['is_default' => true]);
+        LocaleRegistry::forget();
 
         $page = $this->page(['content' => ['en' => '<p>Hi.</p>', 'de' => '<p>'.str_repeat('Ein nützlicher Satz über das Teil und wie es passt. ', 40).'</p><h2>Einbau</h2>'], 'meta_title' => ['de' => 'Ein gut bemessener Suchtitel für die Seite'], 'meta_description' => ['de' => str_repeat('d', 100)]]);
 

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Forms\Components\MediaPicker;
 use App\Filament\Pages\Content\MediaLibrary;
 use App\Models\Admin;
 use App\Models\Manufacturer;
@@ -271,7 +272,7 @@ class MediaLibraryPageTest extends TestCase
     {
         $media = $this->file('logo.png', MediaFolder::forKey('branding')->id, ['file_path' => 'media/2026/12/logo.png']);
 
-        $picker = \App\Filament\Forms\Components\MediaPicker::class;
+        $picker = MediaPicker::class;
 
         $this->assertSame('logo.png', $picker::previewFor($media->id, false)['name']);
         $this->assertSame('logo.png', $picker::previewFor('media/2026/12/logo.png', true)['name']);

@@ -200,7 +200,7 @@ class ImportPreflightTest extends TestCase
         $this->manager()->advance($result['state']->id, 60.0); // verify passes; preflight not yet run
         $this->store()->update($result['state']->id, fn (ImportState $s) => $s->stage = 'preflight');
         $this->store()->update($result['state']->id, fn (ImportState $s) => $s->status = ImportStatus::Running);
-        file_put_contents($path, "x", FILE_APPEND); // a real change of the file (a bare touch is not one since the identity ignores mtime alone)
+        file_put_contents($path, 'x', FILE_APPEND); // a real change of the file (a bare touch is not one since the identity ignores mtime alone)
 
         $this->manager()->advance($result['state']->id, 60.0);
 
@@ -502,7 +502,7 @@ class ImportPreflightTest extends TestCase
     {
         $path = $this->buildImportPackage('changed.oeparts');
         $state = $this->runToPreflight($path)['state'];
-        file_put_contents($path, "x", FILE_APPEND);
+        file_put_contents($path, 'x', FILE_APPEND);
 
         $this->assertSame(MigrationErrorCode::PackageChanged, $this->refusal(fn () => $this->manager()->confirm($state->id, [], ['door' => 'cli', 'typed' => 'REPLACE'])));
     }

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
@@ -138,7 +139,7 @@ class CacheService
      * Remember one page of a brand's parts together with the brand's total part count (brand page).
      * Same switch, TTL and version-keyed invalidation as rememberBrandProductCounts() above.
      *
-     * @return array{total: int, items: \Illuminate\Support\Collection}
+     * @return array{total: int, items: Collection}
      */
     public function rememberBrandPage(int $manufacturerId, int $page, int $perPage, callable $callback): mixed
     {

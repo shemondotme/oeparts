@@ -85,6 +85,7 @@ class SeoService
 
     /**
      * Homepage entity graph: Organization + WebSite as ONE @graph with stable
+     *
      * @id's, the WebSite naming the Organization as its publisher. One
      * source for what the home view used to hand-write (and what
      * websiteJsonLd()/organizationJsonLd() were never wired to), so the

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\SettingType;
 use App\Models\ActivityLog;
 use App\Models\Setting;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Moves the SEO Control Center's settings (the 'seo' and 'crawlers' groups) between installs as a JSON file —
@@ -146,7 +147,7 @@ final class SeoSettingsTransfer
 
     // ── internals ─────────────────────────────────────────────────────────
 
-    /** @return \Illuminate\Database\Eloquent\Collection<int, Setting> */
+    /** @return Collection<int, Setting> */
     private function transferable()
     {
         return Setting::query()

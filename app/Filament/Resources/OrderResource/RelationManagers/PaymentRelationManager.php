@@ -12,6 +12,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
 
 class PaymentRelationManager extends RelationManager
 {
@@ -22,9 +23,9 @@ class PaymentRelationManager extends RelationManager
     protected static bool $isReadOnly = false;
 
     /** There is no separate 'create payments' permission: whoever may edit payments may record one. */
-    protected function getCreateAuthorizationResponse(): \Illuminate\Auth\Access\Response
+    protected function getCreateAuthorizationResponse(): Response
     {
-        return OrderResource::adminCan('edit payments') ? \Illuminate\Auth\Access\Response::allow() : \Illuminate\Auth\Access\Response::deny();
+        return OrderResource::adminCan('edit payments') ? Response::allow() : Response::deny();
     }
 
     public function form(Schema $schema): Schema

@@ -9,6 +9,8 @@ use App\Enums\PaymentStatus;
 use App\Enums\PaymentTransactionStatus;
 use App\Filament\Resources\CustomerResource;
 use App\Filament\Resources\OrderResource;
+use App\Filament\Resources\OrderResource\RelationManagers\OrderChangeLogRelationManager;
+use App\Filament\Resources\OrderResource\RelationManagers\OrderShipmentsRelationManager;
 use App\Filament\Resources\OrderResource\RelationManagers\PaymentRelationManager;
 use App\Filament\Resources\OrderResource\RelationManagers\RefundRequestRelationManager;
 use App\Filament\Support\AdminUi;
@@ -19,9 +21,9 @@ use App\Models\OrderNote;
 use App\Models\OrderStatusHistory;
 use App\Models\Payment;
 use App\Services\OrderService;
-use App\Services\PaymentService;
 use App\Services\Payments\PaymentLinkService;
 use App\Services\Payments\PayseraGateway;
+use App\Services\PaymentService;
 use Filament\Actions;
 use Filament\Forms;
 use Filament\Infolists\Components\RepeatableEntry;
@@ -555,10 +557,10 @@ class ViewOrder extends ViewRecord
     public function getRelationManagers(): array
     {
         return [
-            \App\Filament\Resources\OrderResource\RelationManagers\OrderShipmentsRelationManager::class,
+            OrderShipmentsRelationManager::class,
             PaymentRelationManager::class,
             RefundRequestRelationManager::class,
-            \App\Filament\Resources\OrderResource\RelationManagers\OrderChangeLogRelationManager::class,
+            OrderChangeLogRelationManager::class,
         ];
     }
 

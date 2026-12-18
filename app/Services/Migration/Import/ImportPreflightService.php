@@ -565,6 +565,7 @@ class ImportPreflightService
             return '';
         }
     }
+
     /** @return \Generator<int, array<string, mixed>> every row of one table in the package, keyed by column name */
     private function packageRows(PackageReader $reader, string $table): \Generator
     {

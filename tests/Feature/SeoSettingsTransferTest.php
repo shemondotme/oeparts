@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Filament\Pages\Settings\SeoControlCenter;
 use App\Models\ActivityLog;
 use App\Models\Admin;
-use App\Models\Setting;
 use App\Services\SeoSettingsTransfer;
 use App\Services\SettingsService;
 use Database\Seeders\AdminSeeder;

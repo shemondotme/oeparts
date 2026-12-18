@@ -2,15 +2,16 @@
 
 namespace App\Filament\Pages\Settings;
 
-use App\Support\SettingFormState;
 use App\Enums\SettingType;
 use App\Filament\Clusters\Settings as SettingsCluster;
 use App\Models\ActivityLog;
 use App\Models\Setting;
 use App\Services\SettingsService;
 use App\Support\EncryptedSettingValue;
+use App\Support\SettingFormState;
 use Database\Seeders\SettingsSeeder;
 use Filament\Actions\Action;
+use Filament\Forms\Components\BaseFileUpload;
 use Filament\Notifications\Notification;
 use Filament\Pages\Concerns\HasUnsavedDataChangesAlert;
 use Filament\Pages\Page;
@@ -199,7 +200,7 @@ abstract class SettingsPage extends Page
         $stored = [];
 
         foreach ($this->form->getFlatComponents() as $component) {
-            if (! $component instanceof \Filament\Forms\Components\BaseFileUpload) {
+            if (! $component instanceof BaseFileUpload) {
                 continue;
             }
 

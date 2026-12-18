@@ -6,6 +6,7 @@ use App\Services\Migration\Import\ImportContext;
 use App\Services\Migration\Import\ImportStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\DrivesInstallerRuns;
 use Tests\TestCase;
@@ -58,7 +59,7 @@ class RunnerPassphraseTest extends TestCase
         return ['id' => $run['id'], 'token' => $run['token'], 'keys' => $keys];
     }
 
-    private function sendPassphrase(string $id, string $token, string $passphrase): \Illuminate\Testing\TestResponse
+    private function sendPassphrase(string $id, string $token, string $passphrase): TestResponse
     {
         return $this->postJson("/migrate/run/{$id}/passphrase", ['passphrase' => $passphrase], $this->tokenHeader($token));
     }

@@ -3,10 +3,10 @@
 namespace App\Observers;
 
 use App\Enums\RedirectType;
+use App\Jobs\RegenerateSitemapGroups;
 use App\Models\ActivityLog;
 use App\Models\Product;
 use App\Models\Redirect;
-use App\Jobs\RegenerateSitemapGroups;
 use App\Observers\Concerns\PushesToIndexNow;
 use App\Services\CacheService;
 use App\Services\ProductSlugService;

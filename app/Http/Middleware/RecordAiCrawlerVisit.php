@@ -7,6 +7,7 @@ use App\Services\AiCrawlerDetector;
 use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -44,7 +45,7 @@ class RecordAiCrawlerVisit
 
             $date = now()->toDateString();
             $touched = AiCrawlerHit::query()->whereDate('hit_date', $date)->where('bot', $bot)->update([
-                'hits' => \Illuminate\Support\Facades\DB::raw('hits + 1'),
+                'hits' => DB::raw('hits + 1'),
                 'last_seen_at' => now(),
             ]);
 
@@ -54,7 +55,7 @@ class RecordAiCrawlerVisit
                 } catch (QueryException) {
                     // Two first visits of the day at the same instant: the other one created the row.
                     AiCrawlerHit::query()->whereDate('hit_date', $date)->where('bot', $bot)->update([
-                        'hits' => \Illuminate\Support\Facades\DB::raw('hits + 1'),
+                        'hits' => DB::raw('hits + 1'),
                         'last_seen_at' => now(),
                     ]);
                 }

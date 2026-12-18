@@ -62,7 +62,7 @@ class ThinContentTest extends TestCase
         $this->page('tiny', ['en' => '<p>Hi there.</p>']);
         $this->page('full', ['en' => '<p>'.str_repeat('A useful sentence about the part. ', 30).'</p>']);
 
-        $this->get("/en/tiny")->assertOk()->assertSee("<meta name=\"robots\" content=\"noindex,follow\">", false);
+        $this->get('/en/tiny')->assertOk()->assertSee('<meta name="robots" content="noindex,follow">', false);
         $this->get('/en/full')->assertOk()->assertDontSee('content="noindex,follow"', false);
     }
 

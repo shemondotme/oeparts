@@ -11,6 +11,7 @@ use App\Services\SettingsService;
 use Database\Seeders\RolesSeeder;
 use Database\Seeders\SettingsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
@@ -37,7 +38,7 @@ class GscDailyHistoryTest extends TestCase
     {
         // A fresh client each time: when fake() is called twice, the FIRST
         // matching stub keeps answering, so a second scenario would never be seen.
-        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::swap(new Factory);
         Http::fake([
             'oauth2.googleapis.com/*' => Http::response(['access_token' => 'tok']),
             'searchconsole.googleapis.com/*' => Http::response(['rows' => $rows]),

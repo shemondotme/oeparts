@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentTransactionStatus;
 use App\Enums\RefundStatus;
+use App\Filament\Forms\Components\RichEditor\MediaLibraryPlugin;
 use App\Filament\Pages\Settings\SettingsPage;
 use App\Filament\Resources\AbandonedCartResource;
 use App\Filament\Resources\ActivityLogResource;
@@ -324,7 +325,7 @@ final class AdminUi
                                     if (($config['type'] ?? 'text') === 'richeditor') {
                                         // 'mediaFolder' (optional) = the media-library folder key images
                                         // inserted or attached in this editor are filed under.
-                                        return \App\Filament\Forms\Components\RichEditor\MediaLibraryPlugin::make($config['mediaFolder'] ?? null)
+                                        return MediaLibraryPlugin::make($config['mediaFolder'] ?? null)
                                             ->configure(
                                                 RichEditor::make("{$fieldName}.{$code}")
                                                     ->label($config['label'])

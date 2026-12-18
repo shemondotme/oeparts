@@ -13,6 +13,7 @@ use Database\Seeders\LanguagesSeeder;
 use Database\Seeders\RolesSeeder;
 use Database\Seeders\SettingsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -35,7 +36,7 @@ class RedirectGroupsAndExpiryTest extends TestCase
         $this->get('/campaign')->assertRedirect('/en/target');
 
         $this->travel(2)->hours();
-        \Illuminate\Support\Facades\Cache::flush();
+        Cache::flush();
 
         $this->assertNotSame(301, $this->get('/campaign')->getStatusCode(), 'an expired rule is ignored');
     }

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Forms\Components\MediaPicker;
 use App\Filament\Resources\ManufacturerResource\Pages;
 use App\Filament\Resources\ManufacturerResource\RelationManagers\CarModelsRelationManager;
 use App\Filament\Resources\ManufacturerResource\RelationManagers\ProductsRelationManager;
@@ -155,7 +156,7 @@ class ManufacturerResource extends Resource
                                             ->rows(2)
                                             ->nullable()
                                             ->helperText('The description shown when the page is shared. Empty = an automatic one.'),
-                                        \App\Filament\Forms\Components\MediaPicker::make('og_image_id')
+                                        MediaPicker::make('og_image_id')
                                             ->label(__('admin.open_graph_image'))
                                             ->folder('seo')
                                             ->helperText('The image shown when the page is shared. Empty = the brand logo (or the site-wide default).'),
@@ -184,7 +185,7 @@ class ManufacturerResource extends Resource
                                     ->icon('heroicon-o-cog-6-tooth')
                                     ->description('Logo, country, OEM verification, and display settings.')
                                     ->schema([
-                                        \App\Filament\Forms\Components\MediaPicker::make('logo_id')
+                                        MediaPicker::make('logo_id')
                                             ->label(__('admin.brand_logo'))
                                             ->folder('brands')
                                             ->helperText('Choose or upload the manufacturer logo from the media library.'),

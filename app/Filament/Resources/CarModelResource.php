@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Forms\Components\MediaPicker;
 use App\Filament\Resources\CarModelResource\Pages;
 use App\Filament\Resources\CarModelResource\RelationManagers;
 use App\Filament\Support\AdminUi;
@@ -164,7 +165,7 @@ class CarModelResource extends Resource
                                             ->rows(2)
                                             ->nullable()
                                             ->helperText('The description shown when the page is shared. Empty = an automatic one.'),
-                                        \App\Filament\Forms\Components\MediaPicker::make('og_image_id')
+                                        MediaPicker::make('og_image_id')
                                             ->label(__('admin.open_graph_image'))
                                             ->folder('seo')
                                             ->helperText('The image shown when the page is shared. Empty = the brand logo (or the site-wide default).'),

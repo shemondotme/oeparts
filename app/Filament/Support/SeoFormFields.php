@@ -2,6 +2,7 @@
 
 namespace App\Filament\Support;
 
+use App\Models\MediaFile;
 use App\Services\ContentAnalyzer;
 use App\Support\LocaleRegistry;
 use Filament\Forms;
@@ -9,6 +10,7 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
 
 /**
@@ -127,7 +129,7 @@ final class SeoFormFields
                 $url = $fallbacks ? $fallbacks['url']($root, $code) : url('/');
 
                 $imageId = $get('og_image_id');
-                $image = $imageId ? \App\Models\MediaFile::find($imageId)?->file_url : null;
+                $image = $imageId ? MediaFile::find($imageId)?->file_url : null;
 
                 return new HtmlString(view('filament.components.social-preview', [
                     'title' => $title,
@@ -157,10 +159,10 @@ final class SeoFormFields
      *
      * @return array{score: int, label: string}
      */
-    public static function listScore(\Illuminate\Database\Eloquent\Model $record): array
+    public static function listScore(Model $record): array
     {
         // The site's default language (not a hard-coded English): that is the text the shop is judged on first.
-        $code = \App\Support\LocaleRegistry::defaultCode();
+        $code = LocaleRegistry::defaultCode();
         $field = fn (string $attribute): string => trim((string) (((array) $record->{$attribute})[$code] ?? ''));
 
         $result = app(ContentAnalyzer::class)->analyze(

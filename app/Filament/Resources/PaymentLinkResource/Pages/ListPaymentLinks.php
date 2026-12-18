@@ -2,14 +2,14 @@
 
 namespace App\Filament\Resources\PaymentLinkResource\Pages;
 
+use App\Filament\Pages\Settings\StoreOperationsSettings;
 use App\Filament\Resources\PaymentLinkResource;
 use App\Filament\Support\AdminUi;
-use App\Filament\Pages\Settings\StoreOperationsSettings;
-use App\Models\PaymentLink;
 use App\Services\Payments\PaymentLinkService;
 use Filament\Actions;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Support\Js;
 
 class ListPaymentLinks extends ListRecords
 {
@@ -45,7 +45,7 @@ class ListPaymentLinks extends ListRecords
 
                     $url = $service->url($link);
 
-                    $this->js('window.navigator.clipboard.writeText('.\Illuminate\Support\Js::from($url).')');
+                    $this->js('window.navigator.clipboard.writeText('.Js::from($url).')');
 
                     Notification::make()
                         ->title('Payment link created and copied')

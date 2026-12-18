@@ -9,10 +9,10 @@ use App\Models\Page;
 use App\Services\Instance\SafeMode;
 use App\Services\SeoService;
 use App\Support\LocaleRegistry;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Support;
 
+use App\Filament\Pages\Settings\AiCrawlers;
 use App\Filament\Pages\Settings\AppearanceSettings;
 use App\Filament\Pages\Settings\CustomizationSettings;
 use App\Filament\Pages\Settings\GeneralBrandSettings;
@@ -10,11 +11,10 @@ use App\Filament\Pages\Settings\MarketingSettings;
 use App\Filament\Pages\Settings\PerformanceSettings;
 use App\Filament\Pages\Settings\SearchCatalogSettings;
 use App\Filament\Pages\Settings\SecurityAccessSettings;
-use App\Filament\Pages\Settings\AiCrawlers;
 use App\Filament\Pages\Settings\SeoAudit;
-use App\Filament\Pages\Settings\SeoSetupWizard;
 use App\Filament\Pages\Settings\SeoControlCenter;
 use App\Filament\Pages\Settings\SeoHealthDashboard;
+use App\Filament\Pages\Settings\SeoSetupWizard;
 use App\Filament\Pages\Settings\SiteCopyLibrary;
 use App\Filament\Pages\Settings\StoreOperationsSettings;
 use App\Filament\Pages\Settings\SystemMaintenanceSettings;

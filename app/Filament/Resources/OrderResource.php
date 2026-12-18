@@ -21,12 +21,16 @@ use App\Models\Manufacturer;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\ShippingMethod;
 use App\Models\User;
 use App\Models\UserAddress;
 use App\Services\AdminOrderCalculator;
+use App\Services\InvoiceService;
 use App\Services\OemNormalizerService;
 use App\Services\OrderService;
 use App\Services\PaymentService;
+use App\Services\ViesService;
+use App\Support\LocaleRegistry;
 use App\Support\NavBadge;
 use Filament\Actions;
 use Filament\Actions\Action as NotificationAction;
@@ -44,6 +48,8 @@ use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class OrderResource extends Resource
@@ -245,7 +251,7 @@ class OrderResource extends Resource
                                         ->helperText('Fill this for guest checkout orders where no account exists.'),
                                     Forms\Components\Select::make('locale')
                                         ->label('Language of emails and invoice')
-                                        ->options(fn (): array => collect(\App\Support\LocaleRegistry::codes())->mapWithKeys(fn (string $c): array => [$c => strtoupper($c)])->all())
+                                        ->options(fn (): array => collect(LocaleRegistry::codes())->mapWithKeys(fn (string $c): array => [$c => strtoupper($c)])->all())
                                         ->native(false)
                                         ->visibleOn('edit')
                                         ->helperText('The customer\'s emails and the invoice are written in this language.'),
@@ -508,7 +514,7 @@ class OrderResource extends Resource
                                             if ($operation === 'edit') {
                                                 // Keep the order's own copy of the method name and delivery time in step; the
                                                 // price is NOT touched here (use "Recalculate totals" for that).
-                                                $method = $state ? \App\Models\ShippingMethod::find($state) : null;
+                                                $method = $state ? ShippingMethod::find($state) : null;
                                                 $set('shipping_method_name_snapshot', $method ? trans_field($method->name) : null);
                                                 $set('shipping_estimated_days_min', $method?->estimated_days_min);
                                                 $set('shipping_estimated_days_max', $method?->estimated_days_max);
@@ -688,7 +694,7 @@ class OrderResource extends Resource
                                         ->maxLength(50)
                                         ->placeholder('e.g. DE123456789')
                                         ->suffixAction(
-                                            Actions\Action::make('checkVies')
+                                            NotificationAction::make('checkVies')
                                                 ->icon('heroicon-o-shield-check')
                                                 ->tooltip('Check this VAT number with VIES (EU)')
                                                 ->action(function (Get $get, Set $set): void {
@@ -703,7 +709,7 @@ class OrderResource extends Resource
                                                         ? substr($vat, 0, 2)
                                                         : (string) (($get('billing_different') ? $get('billing_country_code') : null) ?: $get('shipping_country_code'));
 
-                                                    $result = app(\App\Services\ViesService::class)->validate($country, $vat);
+                                                    $result = app(ViesService::class)->validate($country, $vat);
 
                                                     if ($result->isValid()) {
                                                         if (blank($get('company_name')) && filled($result->name)) {
@@ -1085,12 +1091,12 @@ class OrderResource extends Resource
     /** Deleted (soft) orders stay reachable, so they can be looked at and restored. */
     public static function getRecordRouteBindingEloquentQuery(): Builder
     {
-        return parent::getRecordRouteBindingEloquentQuery()->withoutGlobalScopes([\Illuminate\Database\Eloquent\SoftDeletingScope::class]);
+        return parent::getRecordRouteBindingEloquentQuery()->withoutGlobalScopes([SoftDeletingScope::class]);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->withoutGlobalScopes([\Illuminate\Database\Eloquent\SoftDeletingScope::class]);
+        return parent::getEloquentQuery()->withoutGlobalScopes([SoftDeletingScope::class]);
     }
 
     public static function getRelations(): array
@@ -1225,7 +1231,7 @@ class OrderResource extends Resource
                 }
 
                 $orders = app(OrderService::class);
-                $invoices = app(\App\Services\InvoiceService::class);
+                $invoices = app(InvoiceService::class);
                 $path = tempnam(sys_get_temp_dir(), 'inv');
                 $zip = new \ZipArchive;
                 $zip->open($path, \ZipArchive::OVERWRITE);
@@ -1234,7 +1240,7 @@ class OrderResource extends Resource
                     $orders->ensureInvoiceNumber($record);
                     $record->refresh();
                     $file = $invoices->exists($record) ? $invoices->cachePath($record) : $invoices->saveToStorage($record);
-                    $zip->addFromString('invoice-'.$record->order_number.'.pdf', \Illuminate\Support\Facades\Storage::disk('local')->get($file));
+                    $zip->addFromString('invoice-'.$record->order_number.'.pdf', Storage::disk('local')->get($file));
                 }
 
                 $zip->close();

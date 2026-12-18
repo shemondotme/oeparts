@@ -220,7 +220,6 @@ class LanguagesInSearchTest extends TestCase
         $this->assertFileDoesNotExist(public_path('sitemaps/sitemap-recent.xml'));
     }
 
-
     #[Test]
     public function only_public_content_reaches_the_sitemap_never_drafts_scheduled_or_inactive_items(): void
     {

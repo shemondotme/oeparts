@@ -13,6 +13,7 @@ use App\Models\Page;
 use App\Models\Product;
 use App\Models\Redirect;
 use App\Services\LinkAuditService;
+use App\Services\SeoAuditService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use PHPUnit\Framework\Attributes\Test;
@@ -170,10 +171,10 @@ class LinkAuditTest extends TestCase
     {
         $this->page('source', '<a href="/en/no-such-page">x</a>');
 
-        $audit = collect(app(\App\Services\SeoAuditService::class)->run()['checks'])->keyBy('id');
+        $audit = collect(app(SeoAuditService::class)->run()['checks'])->keyBy('id');
 
         $this->assertSame('warning', $audit['links_broken']['severity']);
         $this->assertSame(1, $audit['links_broken']['count']);
-        $this->assertTrue(Cache::has(\App\Services\SeoAuditService::LINKS_CACHE_KEY));
+        $this->assertTrue(Cache::has(SeoAuditService::LINKS_CACHE_KEY));
     }
 }

@@ -74,8 +74,8 @@ class PackageAuditTest extends TestCase
 
         $lines = '';
         for ($i = 1; $i <= 3000; $i++) {
-            $lines .= json_encode(['ts' => now()->toIso8601String(), 'event' => 'package.downloaded', 'run_id' => null, 'n' => $i])."
-";
+            $lines .= json_encode(['ts' => now()->toIso8601String(), 'event' => 'package.downloaded', 'run_id' => null, 'n' => $i]).'
+';
         }
         file_put_contents($audit->historyPath(), $lines, FILE_APPEND);
 

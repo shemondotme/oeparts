@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Enums\ContentStatus;
+use App\Filament\Forms\Components\MediaPicker;
 use App\Filament\Resources\PageResource\Pages;
 use App\Filament\Support\AdminUi;
 use App\Filament\Support\SeoFormFields;
@@ -14,14 +15,13 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Tabs;
-use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class PageResource extends Resource
 {
@@ -76,7 +76,7 @@ class PageResource extends Resource
                                             ->required()
                                             ->maxLength(200)
                                             ->unique(ignoreRecord: true),
-                                        \App\Filament\Forms\Components\MediaPicker::make('featured_image_id')
+                                        MediaPicker::make('featured_image_id')
                                             ->label(__('admin.featured_image'))
                                             ->folder('pages')
                                             ->helperText('Optional image displayed at the top of the page.'),
@@ -110,7 +110,7 @@ class PageResource extends Resource
                                         SeoFormFields::localizedMetaTabs([
                                             'url' => fn ($get, string $code): string => url('/'.$code.'/'.(trim((string) $get('slug')) ?: 'page-slug')),
                                             'title' => fn ($get, string $code): string => trim((string) $get("title.$code")) ?: trim((string) $get('title.en')),
-                                            'description' => fn ($get, string $code): string => \Illuminate\Support\Str::limit(
+                                            'description' => fn ($get, string $code): string => Str::limit(
                                                 SeoFormFields::plainText($get("content.$code") ?: $get('content.en')),
                                                 160,
                                                 ''
@@ -151,7 +151,7 @@ class PageResource extends Resource
                                             ->rows(2)
                                             ->nullable()
                                             ->helperText('Falls back to the meta description above when empty.'),
-                                        \App\Filament\Forms\Components\MediaPicker::make('og_image_id')
+                                        MediaPicker::make('og_image_id')
                                             ->label(__('admin.open_graph_image'))
                                             ->folder('seo')
                                             ->helperText('Falls back to the site-wide default OG image when empty.'),

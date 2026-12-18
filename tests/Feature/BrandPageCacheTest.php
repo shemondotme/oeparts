@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Condition;
 use App\Models\Manufacturer;
 use App\Models\Product;
+use App\Models\Setting;
+use App\Services\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
@@ -29,8 +31,8 @@ class BrandPageCacheTest extends TestCase
 
         $this->condition = Condition::firstOrCreate(['slug' => 'new'], ['name' => 'New', 'bg_color' => '#fff', 'text_color' => '#000', 'is_active' => true]);
         $this->brand = Manufacturer::create(['name' => ['en' => 'Acme'], 'slug' => 'acme', 'country_code' => 'DE', 'is_active' => true]);
-        \App\Models\Setting::updateOrCreate(['group' => 'general', 'key' => 'pagination_per_page'], ['value' => '2', 'type' => 'integer', 'is_encrypted' => false]);
-        app(\App\Services\SettingsService::class)->forget('general');
+        Setting::updateOrCreate(['group' => 'general', 'key' => 'pagination_per_page'], ['value' => '2', 'type' => 'integer', 'is_encrypted' => false]);
+        app(SettingsService::class)->forget('general');
     }
 
     private function part(string $oem, bool $active = true): Product

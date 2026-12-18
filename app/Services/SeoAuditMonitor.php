@@ -51,7 +51,7 @@ class SeoAuditMonitor
             $isNew = $seen === null;
             $reminderDue = ! $isNew
                 && ($seen['notified'] ?? null) !== null
-                && Carbon::parse($seen["notified"])->diffInDays($now) >= self::REMINDER_DAYS;
+                && Carbon::parse($seen['notified'])->diffInDays($now) >= self::REMINDER_DAYS;
             $neverNotified = ! $isNew && ($seen['notified'] ?? null) === null;
 
             $entry = ['since' => $seen['since'] ?? $now->toIso8601String(), 'notified' => $seen['notified'] ?? null];

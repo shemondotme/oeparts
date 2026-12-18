@@ -8,6 +8,7 @@ use App\Services\Backup\BackupLock;
 use App\Services\Install\InstallManager;
 use App\Services\Instance\InstanceState;
 use App\Services\Migration\Import\Contracts\QueueGuard;
+use App\Services\Migration\Import\ImportAdminPolicy;
 use App\Services\Migration\Import\ImportContext;
 use App\Services\Migration\Import\ImportManager;
 use App\Services\Migration\Import\ImportMarker;
@@ -245,7 +246,7 @@ class ImportCompletionTest extends TestCase
     #[Test]
     public function usable_counts_only_active_bcrypt_admins_with_the_spatie_super_admin_role(): void
     {
-        $policy = new \App\Services\Migration\Import\ImportAdminPolicy;
+        $policy = new ImportAdminPolicy;
         DB::table('admins')->delete();
 
         $this->plantAdmin(['email' => 'a@site.test', 'role' => 'manager']); // (a) legacy manager, real super_admin
@@ -258,7 +259,6 @@ class ImportCompletionTest extends TestCase
         $this->plantAdmin(['email' => 'f@site.test', 'password' => '']);
         $this->assertSame(1, $policy->usable());
     }
-
 
     #[Test]
     public function at_least_one_administrator_must_be_able_to_sign_in_or_the_run_stops(): void

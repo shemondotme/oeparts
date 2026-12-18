@@ -2,6 +2,7 @@
 
 namespace Tests\Support;
 
+use App\Models\Admin;
 use App\Services\Install\InstallManager;
 use App\Services\Instance\ConfigReloader;
 use App\Services\Instance\InstanceEnv;
@@ -132,7 +133,7 @@ trait BuildsImportPackages
             $role = array_key_exists('spatie', $row) ? $row['spatie'] : ($row['role'] ?? null);
             if ($role !== null) {
                 $roleIds[$role] ??= count($roleIds) + 1;
-                $assignments[] = [$roleIds[$role], \App\Models\Admin::class, $row['id']];
+                $assignments[] = [$roleIds[$role], Admin::class, $row['id']];
             }
         }
         $roleText = json_encode(['$' => 'oe-rows/1', 'table' => 'roles', 'columns' => ['id', 'name', 'guard_name']], JSON_UNESCAPED_SLASHES)."\n";

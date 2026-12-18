@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Admin;
 use App\Models\MediaFile;
 use App\Models\MediaFolder;
 use App\Models\Product;
@@ -150,7 +151,7 @@ class ProductImageLibraryTest extends TestCase
     #[Test]
     public function deleting_an_admin_keeps_the_media_rows_they_uploaded(): void
     {
-        $admin = \App\Models\Admin::factory()->create(['is_active' => true]);
+        $admin = Admin::factory()->create(['is_active' => true]);
         $media = MediaFile::create([
             'uploaded_by' => $admin->id, 'file_name' => 'k.png', 'file_path' => 'media/k.png', 'file_url' => '/x',
             'mime_type' => 'image/png', 'kind' => 'image', 'size' => 1,

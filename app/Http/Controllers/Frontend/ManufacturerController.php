@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Manufacturer;
 use App\Models\Product;
 use App\Services\CacheService;
+use App\Support\LocaleRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -84,7 +85,7 @@ class ManufacturerController extends Controller
         // own locale's name. $lang is already constrained to this whitelist
         // by the route (`where(['lang' => 'en|de|lt|fr|es'])`); re-checked
         // here since it feeds the sort/filter below.
-        $lang = in_array($lang, \App\Support\LocaleRegistry::codes(), true) ? $lang : \App\Support\LocaleRegistry::defaultCode();
+        $lang = in_array($lang, LocaleRegistry::codes(), true) ? $lang : LocaleRegistry::defaultCode();
 
         // Was a fresh, uncached query on every visit — a locale-aware
         // ORDER BY on a JSON_EXTRACT expression (can't use an index) plus a

@@ -3,8 +3,8 @@
 namespace App\Observers;
 
 use App\Enums\ContentStatus;
-use App\Models\ActivityLog;
 use App\Jobs\RegenerateSitemapGroups;
+use App\Models\ActivityLog;
 use App\Models\BlogPost;
 use App\Observers\Concerns\PushesToIndexNow;
 use App\Observers\Concerns\RedirectsOnSlugChange;
