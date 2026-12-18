@@ -650,11 +650,13 @@ class CleanupFileTargetsTest extends TestCase
     {
         Storage::fake('local');
         $orphan = $this->file(Storage::disk('local')->path('payment-proofs').'/maybe-attached.jpg');
+        $second = $this->file(Storage::disk('local')->path('payment-proofs').'/also-maybe-attached.jpg');
         Schema::drop('payments'); // the lookup now throws
 
         $run = $this->runConfigured('payment_proofs');
 
         $this->assertFileExists($orphan, 'never delete customer evidence on a guess');
+        $this->assertFileExists($second, 'a failed lookup protects every proof in the run, not only the first one checked');
         $this->assertSame(0, $run->deleted);
     }
 

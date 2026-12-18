@@ -15,6 +15,11 @@ use Throwable;
 final class DirectorySizer
 {
     /**
+     * @param  float  $minimumBudget  the shortest walk allowed, so a near-zero budget still measures something
+     */
+    public function __construct(private readonly float $minimumBudget = 0.05) {}
+
+    /**
      * @return array{bytes:int, files:int, complete:bool}
      */
     public function size(string $dir, float $budgetSeconds): array
@@ -23,7 +28,7 @@ final class DirectorySizer
             return ['bytes' => 0, 'files' => 0, 'complete' => true];
         }
 
-        $deadline = microtime(true) + max(0.05, $budgetSeconds);
+        $deadline = microtime(true) + max($this->minimumBudget, $budgetSeconds);
         $bytes = 0;
         $files = 0;
         $counter = 0;

@@ -294,7 +294,9 @@ class MigrateImportCommandTest extends TestCase
     {
         [$package] = $this->usedSite();
 
-        [$exit, $text] = $this->cli($this->allFlags($package, ['--budget' => 1]));
+        // A budget far shorter than any step: a fast machine finishes this small import inside one second, so a one
+        // second budget did not always stop it.
+        [$exit, $text] = $this->cli($this->allFlags($package, ['--budget' => 0.001]));
 
         $this->assertSame(ExitCode::NotFinished->value, $exit, $text);
         $this->assertStringContainsString('--resume', $text);

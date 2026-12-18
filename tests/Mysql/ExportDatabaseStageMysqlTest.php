@@ -67,7 +67,9 @@ class ExportDatabaseStageMysqlTest extends MysqlTestCase
             $byId[(string) $row[0]] = $row;
         }
 
-        $this->assertSame(['int', 'decimal', 'json', 'binary', 'string', 'datetime', 'int', 'float'], $export['headers'][0]['types']);
+        // MariaDB has no JSON type: a JSON column is LONGTEXT with a json_valid() check, so it is exported as text (unchanged).
+        $json = $this->isMariaDb() ? 'string' : 'json';
+        $this->assertSame(['int', 'decimal', $json, 'binary', 'string', 'datetime', 'int', 'float'], $export['headers'][0]['types']);
 
         $this->assertSame('12.50', $byId['1'][1], 'DECIMAL keeps its trailing zero');
         $this->assertJson($byId['1'][2]);

@@ -221,6 +221,9 @@ class ConfiguredFileTarget extends FileSweepTarget
     /** @var array<string, true>|null basenames of every payment proof a payment still points at */
     private ?array $referencedProofs = null;
 
+    /** The reference lookup failed once in this run: every proof stays, for the rest of the run too. */
+    private bool $proofLookupFailed = false;
+
     /**
      * A bank-transfer proof is an orphan when no payment's gateway_response points at it (an upload that was never
      * submitted, or a payment row that is gone). If the lookup itself fails, EVERYTHING counts as referenced: a proof is
@@ -228,13 +231,26 @@ class ConfiguredFileTarget extends FileSweepTarget
      */
     private function isUnreferencedPaymentProof(string $basename): bool
     {
+        if ($this->proofLookupFailed) {
+            return false;
+        }
+
         if ($this->referencedProofs === null) {
             try {
-                $this->referencedProofs = [];
-                foreach (DB::table('payments')->whereNotNull('gateway_response->proof_path')->pluck('gateway_response->proof_path') as $path) {
-                    $this->referencedProofs[basename((string) $path)] = true;
+                $referenced = [];
+                // Decoded here, not with pluck('gateway_response->proof_path'): the query builder cannot read a JSON path
+                // back out of the row, so that lookup failed on every run.
+                $rows = DB::table('payments')->whereNotNull('gateway_response->proof_path')->orderBy('id')->select(['id', 'gateway_response'])->lazy(500);
+                foreach ($rows as $row) {
+                    $response = json_decode((string) $row->gateway_response, true);
+                    $path = is_array($response) ? ($response['proof_path'] ?? null) : null;
+                    if (is_string($path) && $path !== '') {
+                        $referenced[basename($path)] = true;
+                    }
                 }
+                $this->referencedProofs = $referenced;
             } catch (\Throwable $e) {
+                $this->proofLookupFailed = true;
                 Log::channel('cleanup')->warning('Could not read payment proof references; treating every proof as referenced: '.$e->getMessage());
 
                 return false;

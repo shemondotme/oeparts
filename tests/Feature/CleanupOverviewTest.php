@@ -162,7 +162,7 @@ class CleanupOverviewTest extends TestCase
         for ($i = 0; $i < 600; $i++) {
             file_put_contents($big.'/f'.$i, 'x');
         }
-        $partial = (new DirectorySizer)->size($this->dir, 0.0);
+        $partial = (new DirectorySizer(minimumBudget: 0.0))->size($this->dir, 0.0); // no floor: the budget is spent at the first check
         $this->assertFalse($partial['complete'], 'a spent budget is reported as incomplete ("at least X"), not as the total');
         $this->assertGreaterThan(0, $partial['bytes']);
     }

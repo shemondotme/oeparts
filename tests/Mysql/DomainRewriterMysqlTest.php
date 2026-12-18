@@ -53,6 +53,10 @@ class DomainRewriterMysqlTest extends MysqlTestCase
     #[Test]
     public function a_real_json_column_is_found_rewritten_and_stays_valid_json(): void
     {
+        if ($this->isMariaDb()) {
+            $this->markTestSkipped('MariaDB has no real JSON column (it is LONGTEXT): the text rewrite tests already cover it.');
+        }
+
         $this->assertSame('json', collect(Schema::getColumns('faqs'))->firstWhere('name', 'answer')['type_name'], 'this test needs a real JSON column (MySQL, not MariaDB)');
         $id = $this->faq(['en' => 'Q'], ['en' => 'Read https://old.example/en/help and write info@old.example', 'de' => '<img src="//old.example/a.png">']);
 
