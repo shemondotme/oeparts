@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pauseLikeAPerson, resetRateLimits } from '../helpers.js';
 
 /**
  * Anonymous-visitor account lifecycle: register -> dashboard -> add
@@ -34,6 +35,7 @@ function uniqueEmail(label) {
 async function loginViaModal(page, email, password) {
     await page.locator('#login-email').fill(email);
     await page.locator('#login-password').fill(password);
+    await pauseLikeAPerson(page);
     await Promise.all([
         page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 45000 }),
         page.getByRole('button', { name: /^sign in$/i }).click(),
@@ -51,11 +53,14 @@ async function registerNewAccount(page, email, password = 'E2eTest!Passw0rd') {
     await page.locator('#reg-confirm').fill(password);
     await page.locator('#reg-terms').check();
 
+    await pauseLikeAPerson(page);
     await page.getByRole('button', { name: /create account/i }).click();
     await page.waitForURL(/\/en\/account\/dashboard$/, { waitUntil: 'domcontentloaded', timeout: 45000 });
 }
 
 test.describe('Account lifecycle', () => {
+    test.beforeEach(() => resetRateLimits());
+
     test('registering a new account signs the visitor in and lands on the dashboard', async ({ page }) => {
         await registerNewAccount(page, uniqueEmail('register'));
 

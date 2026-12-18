@@ -39,6 +39,7 @@ use App\Models\ShippingZone;
 use App\Models\TaxRate;
 use App\Models\Testimonial;
 use App\Models\User;
+use Database\Seeders\E2eFixturesSeeder;
 use Illuminate\Console\Command;
 use Spatie\Permission\Models\Role;
 
@@ -133,6 +134,15 @@ class ResolveE2eEditTargets extends Command
             // CleanupAdminE2eTestData). Never hand it to the edit suite.
             if ($name === 'Language') {
                 $query->where('is_default', false);
+            }
+
+            // The fixtures other specs find by name (E2eFixturesSeeder): renaming one would hide it from them.
+            if ($name === 'Menu') {
+                $query->where('name', '!=', E2eFixturesSeeder::MENU);
+            }
+
+            if ($name === 'ShippingZone') {
+                $query->where('name', '!=', E2eFixturesSeeder::ZONE);
             }
 
             $ids[$name] = $query->value('id');

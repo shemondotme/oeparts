@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { uniqueSuffix } from './helpers.js';
+import { recordId } from '../helpers.js';
 
 /**
  * OrderItemsRelationManager — the highest business-value relation manager
@@ -14,7 +15,9 @@ test('order items: create, edit, and delete a line item recalculates order total
     const u = uniqueSuffix();
     const oem = `E2E-ITEM-${u}`;
 
-    await page.goto('/admin/orders/12/edit', { waitUntil: 'domcontentloaded' });
+    const orderId = recordId("App\\Models\\Order::where('order_number','E2E-ORDER-2')->value('id')"); // database/seeders/E2eFixturesSeeder.php
+
+    await page.goto(`/admin/orders/${orderId}/edit`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('nav.fi-topbar');
     await page.mouse.wheel(0, 2000);
     await page.getByRole('button', { name: /new order item/i }).waitFor({ timeout: 20000 });

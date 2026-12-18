@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { artisan } from '../helpers.js';
+import { artisan, recordId } from '../helpers.js';
 
 /**
  * ShippingZoneResource's Countries relation manager — focused on its one
@@ -26,11 +26,13 @@ test.beforeEach(() => {
     // the zone, at which point the first "Add All" click correctly finds
     // nothing left to add and shows "Nothing to add" instead of the
     // expected "N countries added". Force it back before every run.
-    artisan(`tinker --execute="App\\Models\\ShippingZone::find(3)?->countries()->delete();"`);
+    artisan(`tinker --execute="App\\Models\\ShippingZone::where('name','Playwright Zone')->first()?->countries()->delete();"`);
 });
 
 test('shipping zone countries: Add All EU/EEA Countries is idempotent', async ({ page }) => {
-    await page.goto('/admin/shipping-zones/3/edit', { waitUntil: 'domcontentloaded' });
+    const zoneId = recordId("App\\Models\\ShippingZone::where('name','Playwright Zone')->value('id')"); // database/seeders/E2eFixturesSeeder.php
+
+    await page.goto(`/admin/shipping-zones/${zoneId}/edit`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('nav.fi-topbar');
     await page.mouse.wheel(0, 2000);
     await page.getByRole('button', { name: 'Add All EU/EEA Countries', exact: true }).waitFor({ timeout: 20000 });

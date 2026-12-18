@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { uniqueSuffix } from './helpers.js';
+import { recordId } from '../helpers.js';
 
 /**
  * MenuItemRelationManager — full create/edit/delete lifecycle. Two things
@@ -22,7 +23,9 @@ test('menu items: create, edit, and delete a menu item end to end', async ({ pag
     const label = `E2E Menu Item ${u}`;
     const updatedLabel = `E2E Menu Item ${u} Updated`;
 
-    await page.goto('/admin/content/menus/2/edit', { waitUntil: 'domcontentloaded' });
+    const menuId = recordId("App\\Models\\Menu::where('name','Playwright Menu')->value('id')"); // database/seeders/E2eFixturesSeeder.php
+
+    await page.goto(`/admin/content/menus/${menuId}/edit`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('nav.fi-topbar');
     await page.mouse.wheel(0, 2000);
     await page.getByRole('button', { name: 'New menu item', exact: true }).waitFor({ timeout: 20000 });

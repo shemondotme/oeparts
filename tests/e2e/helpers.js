@@ -17,7 +17,16 @@ const ADMIN_PASSWORD = 'superadmin@oeparts';
  * host-side `php` binary.
  */
 export function artisan(command) {
-    execSync(`docker compose exec -T laravel.test php artisan ${command}`, { stdio: 'inherit' });
+    execSync(`docker compose exec -T laravel.test php artisan ${shellSafe(command)}`, { stdio: 'inherit' });
+}
+
+/**
+ * Tinker snippets use PHP variables ("$order = ...") inside a double-quoted --execute="...". On Windows cmd a `$`
+ * is plain text, but bash (CI, Linux, macOS) expands it to an empty string and PHP sees "= App\Models\..." — a
+ * parse error. Escape it for POSIX shells only.
+ */
+function shellSafe(command) {
+    return process.platform === 'win32' ? command : command.replace(/\$/g, '\\$');
 }
 
 /**
@@ -26,7 +35,38 @@ export function artisan(command) {
  * record id), not just a fire-and-forget side effect.
  */
 export function artisanOutput(command) {
-    return execSync(`docker compose exec -T laravel.test php artisan ${command}`, { encoding: 'utf8' });
+    return execSync(`docker compose exec -T laravel.test php artisan ${shellSafe(command)}`, { encoding: 'utf8' });
+}
+
+/**
+ * The storefront forms carry a honeypot time trap (config/honeypot.php: a form sent less than a second after the page
+ * was rendered is treated as a bot). A real visitor never types that fast; a browser driven by a test does.
+ */
+export async function pauseLikeAPerson(page) {
+    await page.waitForTimeout(1200);
+}
+
+/**
+ * Empties the application cache, and with it the rate-limit counters (register: 3 a minute, reviews: 5 an hour per
+ * address). The whole suite comes from one address, so a spec that submits these forms starts from zero. The e2e stack
+ * keeps sessions in another Redis database, so nobody is signed out.
+ */
+export function resetRateLimits() {
+    artisan('cache:clear');
+}
+
+/**
+ * The id a PHP expression gives (e.g. "App\\Models\\Order::where('order_number','E2E-ORDER-1')->value('id')"), read
+ * from tinker's output. The fixtures come from database/seeders/E2eFixturesSeeder.php; fails loudly when one is missing
+ * instead of letting the spec time out on a 404 page.
+ */
+export function recordId(phpExpression) {
+    const out = artisanOutput(`tinker --execute="echo ${phpExpression};"`).trim().split(/\s+/).pop();
+    if (!/^\d+$/.test(out ?? '')) {
+        throw new Error(`No record for ${phpExpression} (got "${out}"). Run: php artisan db:seed --class=E2eFixturesSeeder`);
+    }
+
+    return out;
 }
 
 /**

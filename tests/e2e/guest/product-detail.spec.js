@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { artisan } from '../helpers.js';
+import { artisan, pauseLikeAPerson, resetRateLimits } from '../helpers.js';
 
 /**
  * Anonymous-visitor product detail page: specifications, add-to-cart,
@@ -19,6 +19,8 @@ test.describe('Product detail page', () => {
     test.beforeAll(() => {
         artisan('oeparts:e2e:seed-storefront-fixture');
     });
+
+    test.beforeEach(() => resetRateLimits());
 
     test('loads via its OEM, showing the specifications section', async ({ page }) => {
         await page.goto(`/en/parts/${FIXTURE_OEM}`, { waitUntil: 'domcontentloaded' });
@@ -50,6 +52,7 @@ test.describe('Product detail page', () => {
         await page.locator('#review_rating').selectOption('5');
         await page.locator('#review_comment').fill('Seeded by the Playwright e2e suite — safe to ignore/delete.');
 
+        await pauseLikeAPerson(page);
         await page.getByRole('button', { name: /submit/i }).click();
 
         // Reviews are stored as 'status' => 'pending' (ProductReviewController)
@@ -80,6 +83,7 @@ test.describe('Product detail page', () => {
         await page.locator('#inquiry-email').fill('e2e-inquiry@example.com');
         await page.locator('#inquiry-phone').fill('+491234567890');
 
+        await pauseLikeAPerson(page);
         await page.getByRole('button', { name: /submit/i }).click();
 
         // The modal stays open but swaps to its inline success state

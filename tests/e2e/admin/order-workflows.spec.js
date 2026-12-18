@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { artisan, artisanOutput } from '../helpers.js';
+import { artisan, artisanOutput, recordId } from '../helpers.js';
 
 /**
  * Order-specific header actions — the highest-business-value custom
@@ -33,9 +33,10 @@ test('order: changeStatus transitions a pending order to processing', async ({ p
     // against the same DB found it already "processing" from the FIRST
     // run and failed outright. Force it back before every run instead of
     // assuming a fresh seed.
-    artisan(`tinker --execute="App\\Models\\Order::find(12)->update(['status'=>'pending']);"`);
+    const orderId = recordId("App\\Models\\Order::where('order_number','E2E-ORDER-1')->value('id')"); // database/seeders/E2eFixturesSeeder.php
+    artisan(`tinker --execute="App\\Models\\Order::find(${orderId})->update(['status'=>'pending']);"`);
 
-    await page.goto('/admin/orders/12', { waitUntil: 'domcontentloaded' });
+    await page.goto(`/admin/orders/${orderId}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('nav.fi-topbar');
     await page.waitForTimeout(1000);
 
@@ -68,7 +69,7 @@ test('order: confirmPayment marks a pending bank-transfer order as paid', async 
     // requires payment_status === Pending), so it must be forced back
     // before every run regardless. Excludes order 12 (changeStatus test's
     // own fixture above) so the two tests never fight over the same row.
-    const orderId = artisanOutput(`tinker --execute="\$o = App\\Models\\Order::where('id','!=',12)->orderBy('id')->first(); \$o->update(['status'=>'pending','payment_status'=>'pending','payment_method'=>'bank_transfer']); echo \$o->id;"`).trim();
+    const orderId = artisanOutput(`tinker --execute="\$o = App\\Models\\Order::where('order_number','E2E-ORDER-3')->firstOrFail(); \$o->update(['status'=>'pending','payment_status'=>'pending','payment_method'=>'bank_transfer']); echo \$o->id;"`).trim();
 
     await page.goto(`/admin/orders/${orderId}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('nav.fi-topbar');
@@ -98,7 +99,7 @@ test('order: confirmPayment fails gracefully instead of a 500 when the order can
     // completed normally) — same fixture-drift problem as the test above.
     // Force a real order into the required combo directly rather than
     // relying on any specific row happening to still be in it.
-    const orderId = artisanOutput(`tinker --execute="\$o = App\\Models\\Order::where('id','!=',12)->orderBy('id')->first(); \$o->update(['status'=>'refund_requested','payment_status'=>'pending','payment_method'=>'bank_transfer']); echo \$o->id;"`).trim();
+    const orderId = artisanOutput(`tinker --execute="\$o = App\\Models\\Order::where('order_number','E2E-ORDER-3')->firstOrFail(); \$o->update(['status'=>'refund_requested','payment_status'=>'pending','payment_method'=>'bank_transfer']); echo \$o->id;"`).trim();
 
     await page.goto(`/admin/orders/${orderId}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('nav.fi-topbar');

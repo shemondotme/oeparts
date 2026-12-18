@@ -303,7 +303,9 @@ jobs:
       # superadmin@oeparts.test — see AdminSeeder — settings, demo catalog data
       # the guest storefront specs browse/search).
       - name: Migrate + seed
-        run: docker compose exec -T laravel.test php artisan migrate:fresh --seed --force
+        run: |
+          docker compose exec -T laravel.test php artisan migrate:fresh --seed --force
+          docker compose exec -T laravel.test php artisan db:seed --class=E2eFixturesSeeder --force
 
       # playwright.config.js's baseURL is http://oeparts.test — laravel.test
       # publishes port 80 to the runner's host network (compose.yaml ports:
@@ -321,7 +323,7 @@ jobs:
         run: npm ci
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium firefox webkit # the checkout spec also runs on Firefox and WebKit
 
       - name: Run Playwright e2e suite
         run: npm run test:e2e

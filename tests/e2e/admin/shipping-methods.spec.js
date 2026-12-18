@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { uniqueSuffix } from './helpers.js';
+import { recordId } from '../helpers.js';
 
 /**
  * Regression test for the same recordTitle bug fixed in
@@ -17,7 +18,9 @@ test('shipping methods: create, edit, and delete a method end to end', async ({ 
     const name = `E2E Method ${u}`;
     const updatedName = `E2E Method ${u} Updated`;
 
-    await page.goto('/admin/shipping-zones/3/edit', { waitUntil: 'domcontentloaded' });
+    const zoneId = recordId("App\\Models\\ShippingZone::where('name','Playwright Zone')->value('id')"); // database/seeders/E2eFixturesSeeder.php
+
+    await page.goto(`/admin/shipping-zones/${zoneId}/edit`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('nav.fi-topbar');
     await page.mouse.wheel(0, 2000);
     // The zone's Edit page tabs Countries/Methods as separate relation

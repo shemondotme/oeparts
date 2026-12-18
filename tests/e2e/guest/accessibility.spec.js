@@ -25,6 +25,9 @@ async function dismissCookieBanner(page) {
     const acceptButton = page.getByRole('button', { name: /accept all cookies/i });
     try {
         await acceptButton.click({ timeout: 3000 });
+        // The banner fades out over 200 ms (x-transition:leave) with the clicked button still in its :hover colours;
+        // a scan in that window reported the half-faded button as a colour-contrast failure. Wait until it is gone.
+        await acceptButton.waitFor({ state: 'hidden', timeout: 3000 });
     } catch {
         // Already dismissed or not present.
     }

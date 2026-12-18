@@ -34,8 +34,10 @@ test('product import: uploads a CSV and creates a real product', async ({ page }
         await page.waitForTimeout(1000);
 
         await expect(page.getByText('Last Import')).toBeVisible({ timeout: 30000 });
-        await expect(page.getByText(/1 created/)).toBeVisible({ timeout: 10000 });
-        await expect(page.getByText(/0 errors/)).toBeVisible();
+        // The summary is shown on the page AND in the success notification: check the one on the page.
+        const main = page.locator('#fi-main-content');
+        await expect(main.getByText(/1 created/)).toBeVisible({ timeout: 10000 });
+        await expect(main.getByText(/0 errors/)).toBeVisible();
     } finally {
         fs.unlinkSync(csvPath);
     }

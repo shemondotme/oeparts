@@ -157,8 +157,9 @@ test.describe('Footer', () => {
         await emailInput.fill(`e2e-newsletter-${Date.now()}@example.com`);
         await emailInput.locator('xpath=ancestor::form[1]').getByRole('button', { name: /subscribe/i }).click();
 
-        // A successful subscribe must never leave the error region populated.
-        await page.waitForTimeout(500);
-        await expect(page.locator('#newsletter-error')).toBeEmpty();
+        // On success the whole form (and its #newsletter-error line) is swapped for the confirmation panel
+        // (x-if="state === 'success'"); a failure keeps the form and fills the error line instead.
+        await expect(emailInput).toHaveCount(0, { timeout: 10000 });
+        await expect(page.locator('#newsletter-error')).toHaveCount(0);
     });
 });

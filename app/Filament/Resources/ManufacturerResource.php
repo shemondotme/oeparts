@@ -232,7 +232,11 @@ class ManufacturerResource extends Resource
                 Tables\Columns\ImageColumn::make('logo.file_url')
                     ->label(__('admin.logo'))
                     ->circular()
-                    ->size(40),
+                    ->size(40)
+                    // Not a second link to the row: an image link has no text for a screen reader (the name next to it
+                    // already opens the record).
+                    ->disabledClick()
+                    ->extraImgAttributes(fn (Manufacturer $record): array => ['alt' => AdminUi::localizedName($record->name)]),
                 Tables\Columns\TextColumn::make('name')
                     ->label(__('admin.manufacturer'))
                     ->getStateUsing(fn (Manufacturer $record): string => AdminUi::localizedName($record->name))
