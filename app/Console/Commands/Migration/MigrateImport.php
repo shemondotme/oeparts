@@ -7,12 +7,14 @@ use App\Console\Concerns\PassphraseSourceException;
 use App\Console\Concerns\ReadsPassphrase;
 use App\Services\Instance\SafeMode;
 use App\Services\Migration\ExitCode;
+use App\Services\Migration\Groups\GroupRegistry;
 use App\Services\Migration\Import\ImportGroupChoice;
 use App\Services\Migration\Import\ImportInbox;
 use App\Services\Migration\Import\ImportManager;
 use App\Services\Migration\Import\ImportReportBuilder;
 use App\Services\Migration\Import\ImportState;
 use App\Services\Migration\Import\ImportStateStore;
+use App\Services\Migration\Import\KeptOnSite;
 use App\Services\Migration\Import\RecoveryNote;
 use App\Services\Migration\Import\TargetClass;
 use App\Services\Migration\MigrationErrorCode;
@@ -56,6 +58,8 @@ class MigrateImport extends Command
         {--preset= : full_live, staging, new_store_same_catalog or catalog_only (only what the package holds comes)}
         {--groups= : Comma-separated groups instead of a preset (core always comes)}
         {--without= : Comma-separated groups to leave out}
+        {--keep= : Comma-separated groups of THIS site to leave exactly as they are (e.g. customers,sales,sales_files,invoicing,marketing,carts)}
+        {--keep-catalog-activity : Keep this site\'s product reviews, stock history and in-stock flags (the products come from the package)}
         {--launch= : live (this is the real shop) or staging (a copy that must stay harmless); there is no default}
         {--site-url= : The address this site is reached at (default: APP_URL)}
         {--also-from=* : Another old host whose links should be rewritten too}
@@ -205,6 +209,22 @@ class MigrateImport extends Command
             $this->humanWarn("Added the group {$added}: what you chose cannot work without it.");
         }
 
+        try {
+            $keep = KeptOnSite::resolve(explode(',', (string) ($this->option('keep') ?? '')), app(GroupRegistry::class));
+        } catch (\InvalidArgumentException $e) {
+            $manager->discard($state->id);
+
+            return $this->finish($this->reportUsage($e->getMessage()));
+        }
+
+        foreach ($keep['added'] as $added) {
+            $this->humanWarn("Also kept the group {$added}: what you keep cannot work without it.");
+        }
+
+        if ($keep['groups'] !== [] || $this->option('keep-catalog-activity')) {
+            $this->human('Kept on this site as it is: '.implode(', ', [...$keep['groups'], ...($this->option('keep-catalog-activity') ? ['catalog activity'] : [])]).'.');
+        }
+
         $populated = $this->targetClass($preflight) === TargetClass::Populated;
         $confirm = (string) $this->option('confirm');
 
@@ -226,7 +246,7 @@ class MigrateImport extends Command
             return $this->finish(ExitCode::NotConfirmed, ['run_id' => $state->id, 'needs' => $needed], $warnings);
         }
 
-        $manager->confirm($state->id, $needed, ['door' => 'cli', 'typed' => $confirm, 'replace_populated' => (bool) $this->option('replace-populated'), 'options' => ['groups' => $choice['groups']]]);
+        $manager->confirm($state->id, $needed, ['door' => 'cli', 'typed' => $confirm, 'replace_populated' => (bool) $this->option('replace-populated'), 'options' => ['groups' => $choice['groups'], 'keep' => $keep['groups'], 'keep_catalog_activity' => (bool) $this->option('keep-catalog-activity')]]);
         $this->human('Confirmed. The site is closed while it is replaced.');
 
         $progress = $this->drive($manager, $state->id, $passphrase, static fn (array $p): bool => false);

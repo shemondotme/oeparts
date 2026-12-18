@@ -57,6 +57,8 @@ final class ImportReportBuilder
                 'orphans' => (array) ($audit['orphans'] ?? []),
                 'seeded_defaults' => (array) ($package['seeded'] ?? []),
                 'indexes_dropped' => array_values((array) ($package['indexes_dropped'] ?? [])),
+                // What stayed as this site had it: the parts and tables, their row counts, and how many in-stock flags came back.
+                'kept_on_site' => isset($package['kept']) ? (array) $package['kept'] : null,
             ],
             'files' => $files === [] ? null : $files,
             'finishing' => $this->finishing($package),

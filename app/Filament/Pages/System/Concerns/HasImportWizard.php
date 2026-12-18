@@ -7,10 +7,12 @@ use App\Filament\Widgets\Migration\Concerns\ConfirmsPassword;
 use App\Filament\Widgets\Migration\GroupPickerSchema;
 use App\Filament\Widgets\Migration\WizardSubmit;
 use App\Security\PackageAudit;
+use App\Services\Migration\Groups\GroupKey;
 use App\Services\Migration\Groups\GroupRegistry;
 use App\Services\Migration\Groups\Preset;
 use App\Services\Migration\Import\ImportState;
 use App\Services\Migration\Import\ImportTarget;
+use App\Services\Migration\Import\KeptOnSite;
 use App\Services\Migration\MigrationErrorCode;
 use App\Services\Migration\MigrationException;
 use App\Services\Migration\Transport\TransferLimits;
@@ -80,6 +82,13 @@ trait HasImportWizard
     #[Locked]
     public array $importGroups = [];
 
+    /** @var list<string> the parts of THIS site the person chose to keep as they are (with what they cannot do without) */
+    #[Locked]
+    public array $importKeep = [];
+
+    #[Locked]
+    public bool $importKeepCatalog = false;
+
     /** 'open' or 'check' while the run is still working on that, otherwise null */
     #[Locked]
     public ?string $importWorking = null;
@@ -111,6 +120,8 @@ trait HasImportWizard
             'passphrase' => null,
             'preset' => 'all',
             'groups' => [],
+            'keep' => [],
+            'keep_catalog_activity' => false,
             'launch' => null,
             'site_url' => rtrim(request()->getSchemeAndHttpHost(), '/'),
             'include_secrets' => false,
@@ -221,6 +232,16 @@ trait HasImportWizard
                             ->label(__('migration.ui.import.groups'))
                             ->helperText(__('migration.ui.import.groups_help'))
                             ->visible(fn (): bool => ($this->importData['preset'] ?? 'all') === 'custom'),
+                        CheckboxList::make('keep')
+                            ->label(__('migration.ui.import.keep'))
+                            ->helperText(__('migration.ui.import.keep_help'))
+                            ->options(fn (): array => $this->keepOptions())
+                            ->in(fn (): array => array_keys($this->keepOptions()))
+                            ->columns(2)
+                            ->bulkToggleable(),
+                        Toggle::make('keep_catalog_activity')
+                            ->label(__('migration.ui.import.keep_catalog_activity'))
+                            ->helperText(__('migration.ui.import.keep_catalog_activity_help')),
                     ])
                     ->afterValidation(fn () => $this->chooseImportGroups()),
                 Step::make(__('migration.ui.import.step_launch'))
@@ -292,7 +313,7 @@ trait HasImportWizard
                             ->in(fn (): array => array_keys($this->ackOptions()))
                             ->required(fn (): bool => $this->ackOptions() !== [])
                             ->validationMessages(['required' => __('migration.ui.import.acks_all')])
-                            ->rule(fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
+                            ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
                                 array_diff(array_keys($this->ackOptions()), array_map('strval', (array) $value)) !== [] && $fail(__('migration.ui.import.acks_all'));
                             })
                             ->visible(fn (): bool => $this->ackOptions() !== []),
@@ -609,6 +630,8 @@ trait HasImportWizard
 
         $this->importRunId = $this->importToken = $this->importWorking = null;
         $this->importGroups = [];
+        $this->importKeep = [];
+        $this->importKeepCatalog = false;
         $this->importEmptied = [];
         $this->importPreflightMemo = null;
     }
@@ -621,7 +644,6 @@ trait HasImportWizard
         return ['admin_id' => $admin?->getAuthIdentifier(), 'email' => $admin?->email, 'ip' => request()->ip(), 'via' => 'admin panel'];
     }
 
-    /** @return never */
     private function failField(string $field, MigrationException $e): never
     {
         $text = app(MigrationText::class)->forException($e);
@@ -686,6 +708,25 @@ trait HasImportWizard
         if ($choice['added'] !== []) {
             Notification::make()->title(__('migration.ui.import.groups_added_title'))->body(__('migration.ui.import.groups_added', ['groups' => implode(', ', array_map(static fn (string $g): string => __('migration.group.'.$g.'.label'), $choice['added']))]))->warning()->send();
         }
+
+        try {
+            $keep = KeptOnSite::resolve(array_map('strval', (array) ($this->importData['keep'] ?? [])), app(GroupRegistry::class));
+        } catch (\InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['importData.keep' => $e->getMessage()]);
+        }
+
+        $this->importKeep = $keep['groups'];
+        $this->importKeepCatalog = (bool) ($this->importData['keep_catalog_activity'] ?? false);
+
+        if ($keep['added'] !== []) {
+            Notification::make()->title(__('migration.ui.import.keep_added_title'))->body(__('migration.ui.import.keep_added', ['groups' => implode(', ', array_map(static fn (string $g): string => __('migration.group.'.$g.'.label'), $keep['added']))]))->warning()->send();
+        }
+    }
+
+    /** @return array<string, string> the parts of this site that can be kept as they are */
+    private function keepOptions(): array
+    {
+        return collect(KeptOnSite::keepable())->mapWithKeys(fn (GroupKey $g): array => [$g->value => __($g->labelKey())])->all();
     }
 
     // ---- step 4 and 5: live or test, and the checks ------------------------------------------------------------------------
@@ -828,11 +869,19 @@ trait HasImportWizard
     /** @return list<Text> */
     private function emptiedLines(): array
     {
-        return array_map(
-            static fn (string $group, int $rows): Text => Text::make(__('migration.ui.import.emptied_line', ['part' => __('migration.group.'.$group.'.label'), 'rows' => number_format($rows)])),
-            array_keys($this->importEmptied),
-            $this->importEmptied,
-        );
+        $lines = [];
+
+        foreach ($this->importEmptied as $group => $rows) {
+            $kept = in_array($group, $this->importKeep, true);
+            $line = Text::make(__('migration.ui.import.'.($kept ? 'kept_line' : 'emptied_line'), ['part' => __('migration.group.'.$group.'.label'), 'rows' => number_format($rows)]));
+            $lines[] = $kept ? $line->color('success') : $line;
+        }
+
+        if ($this->importKeepCatalog) {
+            $lines[] = Text::make(__('migration.ui.import.kept_catalog_line'))->color('success');
+        }
+
+        return $lines;
     }
 
     // ---- step 6: the deliberate act -------------------------------------------------------------------------------------
@@ -856,6 +905,8 @@ trait HasImportWizard
                 array_values(array_map('strval', (array) ($data['acks'] ?? []))),
                 (string) ($data['typed'] ?? ''),
                 $this->importGroups,
+                $this->importKeep,
+                $this->importKeepCatalog,
             );
         } catch (MigrationException $e) {
             $text = app(MigrationText::class)->forException($e);
@@ -878,7 +929,7 @@ trait HasImportWizard
     private function recordConfirmation(): void
     {
         try {
-            app(PackageAudit::class)->record('import.confirmed', (string) $this->importRunId, ['by_admin' => auth('admin')->id(), 'door' => 'admin panel', 'groups' => $this->importGroups]);
+            app(PackageAudit::class)->record('import.confirmed', (string) $this->importRunId, ['by_admin' => auth('admin')->id(), 'door' => 'admin panel', 'groups' => $this->importGroups, 'kept' => $this->importKeep, 'kept_catalog_activity' => $this->importKeepCatalog]);
         } catch (\Throwable $e) {
             Log::channel('migration')->warning('The line for the confirmation of import '.$this->importRunId.' could not be written: '.$e::class);
         }

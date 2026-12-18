@@ -192,6 +192,19 @@ class MigrateImportCommandTest extends TestCase
     }
 
     #[Test]
+    public function a_part_that_cannot_be_kept_is_refused_as_a_usage_mistake_and_nothing_changes(): void
+    {
+        $before = $this->picture();
+
+        [$exit, $text] = $this->cli(['source' => $this->cheapPackage(), '--launch' => 'live', '--preset' => 'full_live', '--keep' => 'sales,catalog', '--confirm' => 'REPLACE']);
+
+        $this->assertSame(ExitCode::Usage->value, $exit);
+        $this->assertStringContainsString('"catalog" cannot be kept', $text);
+        $this->assertSame($before, $this->picture());
+        $this->noRunLeftOver();
+    }
+
+    #[Test]
     public function warnings_that_need_an_acknowledgement_have_to_be_accepted_on_purpose(): void
     {
         $this->plantRow('orders', ['order_number' => 'LIVE-1']);

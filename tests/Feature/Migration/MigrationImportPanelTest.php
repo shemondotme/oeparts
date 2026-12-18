@@ -306,7 +306,11 @@ class MigrationImportPanelTest extends TestCase
         $this->pkg(); // core, catalog, media
         $page = $this->opened()->set('importData.preset', 'custom');
 
-        $page->assertSee('Products')->assertSee('Media library')->assertDontSee('Orders and payments')->assertDontSee('Invoices');
+        // The picker shows each part with its description; the "keep on this site" list next to it names every part a site can
+        // keep (by label only), so the picker is told apart by the descriptions.
+        $page->assertSee('Products')->assertSee('Media library')
+            ->assertSee(__('migration.group.catalog.description'))
+            ->assertDontSee(__('migration.group.sales.description'))->assertDontSee(__('migration.group.invoicing.description'));
     }
 
     #[Test]
@@ -474,6 +478,36 @@ class MigrationImportPanelTest extends TestCase
         $history = (string) file_get_contents($this->workDir.'/_history.ndjson');
         $this->assertStringContainsString('import.confirmed', $history);
         $this->assertStringNotContainsString($token, $history, 'the durable line never carries the runner token');
+    }
+
+    #[Test]
+    public function the_parts_kept_on_this_site_are_frozen_into_the_confirmed_run(): void
+    {
+        $this->signIn();
+        $this->pkg();
+        $page = $this->opened()->set('importData.keep', ['marketing'])->set('importData.keep_catalog_activity', true);
+        $this->next($page, 4)->assertHasNoErrors();
+        $page->set('importData.launch', 'live')->set('importData.site_url', 'http://new-shop.example');
+        $this->next($page, 5)->assertHasNoErrors();
+        $this->next($page, 6)->assertSee('kept as they are');
+        $id = $this->runId($page);
+
+        $this->confirmWith($page, 'REPLACE', 'password')->assertHasNoErrors();
+
+        $state = $this->runs->find($id);
+        $this->assertSame(['marketing'], $state->options['keep']);
+        $this->assertTrue($state->options['keep_catalog_activity']);
+    }
+
+    #[Test]
+    public function a_part_that_cannot_be_kept_is_refused_on_the_field(): void
+    {
+        $this->signIn();
+        $this->pkg();
+        $page = $this->opened()->set('importData.keep', ['catalog']);
+
+        $this->next($page, 4)->assertHasErrors();
+        $this->assertSame([], $page->get('importKeep'), 'nothing was taken from a refused choice');
     }
 
     #[Test]

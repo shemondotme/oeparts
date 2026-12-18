@@ -10,6 +10,7 @@ use App\Services\Migration\Import\ImportMarker;
 use App\Services\Migration\Import\ImportState;
 use App\Services\Migration\Import\ImportStateStore;
 use App\Services\Migration\Import\ImportStepResult;
+use App\Services\Migration\Import\KeptOnSite;
 use App\Services\Migration\Import\RowLoader;
 use App\Services\Migration\Import\SelectedGroups;
 use App\Services\Migration\MigrationErrorCode;
@@ -102,7 +103,8 @@ final class DbSeedDefaultsStage implements ImportStage
         foreach ((array) config('migration.seed_backed', []) as $value => $seeders) {
             $group = GroupKey::tryFrom((string) $value);
 
-            if ($group !== null && ! SelectedGroups::includes($state, $group)) {
+            // A part kept on this site already holds the live site's own rows: it is not emptied and seeded again.
+            if ($group !== null && ! SelectedGroups::includes($state, $group) && ! KeptOnSite::keepsGroup($state, $group)) {
                 $todo[] = [$group, array_values((array) $seeders)];
             }
         }

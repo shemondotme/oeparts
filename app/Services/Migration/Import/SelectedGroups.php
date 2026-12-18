@@ -16,7 +16,8 @@ final class SelectedGroups
         foreach ($chosen as $value) {
             $key = GroupKey::tryFrom((string) $value);
 
-            if ($key !== null && $key !== GroupKey::System && ! in_array($key, $groups, true)) {
+            // A part kept on this site is never loaded from the package, even when it was also chosen.
+            if ($key !== null && $key !== GroupKey::System && ! in_array($key, $groups, true) && ! KeptOnSite::keepsGroup($state, $key)) {
                 $groups[] = $key;
             }
         }

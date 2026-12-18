@@ -46,13 +46,14 @@ final class DbAuditStage implements ImportStage
         }
 
         $tables = array_keys($this->loadedTables($state));
+        $kept = array_values(array_map('strval', (array) ($state->package['kept']['tables'] ?? [])));
 
         if (($state->stageState['phase'] ?? 'counts') === 'counts') {
             $this->checkCounts($state);
             $state->stageState = ['phase' => 'orphans', 'ei' => 0, 'orphans' => []];
         }
 
-        $edges = $this->edges($tables);
+        $edges = $this->edges($tables, $kept);
         $index = (int) ($state->stageState['ei'] ?? 0);
         $orphans = (array) ($state->stageState['orphans'] ?? []);
 
@@ -99,16 +100,21 @@ final class DbAuditStage implements ImportStage
     }
 
     /**
+     * The references to check: between loaded tables, and between a loaded table and a table kept on this site (a kept order
+     * that points at a product the package no longer holds shows here). Two kept tables are the live site's own business.
+     *
      * @param  array<int, string>  $tables
+     * @param  array<int, string>  $kept
      * @return array<int, FkEdge>
      */
-    private function edges(array $tables): array
+    private function edges(array $tables, array $kept = []): array
     {
-        $loaded = array_flip($tables);
+        $present = array_flip([...$tables, ...$kept]);
+        $kept = array_flip($kept);
 
         return array_values(array_filter(
-            (new FkGraph($tables))->edges(),
-            static fn (FkEdge $e): bool => ! $e->isSelfReference() && isset($loaded[$e->parent]),
+            (new FkGraph(array_keys($present)))->edges(),
+            static fn (FkEdge $e): bool => ! $e->isSelfReference() && isset($present[$e->parent]) && isset($present[$e->child]) && ! (isset($kept[$e->parent]) && isset($kept[$e->child])),
         ));
     }
 

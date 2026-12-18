@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+#### Added — keep parts of the live site during an import
+- **Bring local work back without losing new orders.** The import wizard has a new choice, "Keep these parts of THIS site as they are". A kept part is not emptied, nothing of the package goes into it, and its default data is not put back. Pick Customers, Sales, Sales files, Invoicing, Marketing and Carts to keep every order, customer, part inquiry, contact message, invoice and newsletter sign-up that came in on the live shop after the copy was made, while the catalog, content and settings come from your local work. A kept part wins over a chosen one. What a kept part cannot work without is kept too, and the wizard says so.
+- **Keep the live catalog activity.** A separate switch keeps the product reviews, the stock history and whether each product is in stock, while the products themselves come from the package. A product that sold out on the live shop stays sold out.
+- **Command line.** `oeparts:migrate:import --keep=customers,sales,sales_files,invoicing,marketing,carts --keep-catalog-activity`. A part that cannot be kept (site basics, catalog, content) is refused before anything changes.
+- **Shown before and after.** The confirm step marks the kept parts with their row counts, and the import report lists what was kept. The data check also reports kept rows that point at something the package no longer holds, such as an order line for a product you deleted locally.
+
 #### Added — quotations, proformas and invoices (admin)
 - **Live preview.** The new-document form shows the PDF beside it and redraws it as you type; nothing is saved by looking at it.
 - **Start from a message.** Paste a chat message such as "95B121065 120€ / Shipping 125€ / Total 245" and the lines (and, when it names a saved client or a country of one, the client) are filled in for you to check. A "Total" line in the message is compared with the lines and a warning is shown when they differ.

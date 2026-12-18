@@ -12,6 +12,8 @@ use App\Services\Migration\Import\ImportMarker;
 use App\Services\Migration\Import\ImportState;
 use App\Services\Migration\Import\ImportStateStore;
 use App\Services\Migration\Import\ImportStepResult;
+use App\Services\Migration\Import\KeptOnSite;
+use App\Services\Migration\Import\KeptStock;
 use App\Services\Migration\Import\RowDecoder;
 use App\Services\Migration\Import\RowLoader;
 use App\Services\Migration\Import\SelectedGroups;
@@ -137,6 +139,12 @@ final class DbDataStage implements ImportStage
         }
 
         $state->package['loaded'] = array_map(static fn (array $parts): int => array_sum(array_column($parts, 'rows')), $plan);
+
+        if (KeptOnSite::keepsCatalogActivity($state)) {
+            // Repeating this sets the same values again, so a run that dies here and resumes ends the same way.
+            $state->package['kept']['stock_restored'] = app(KeptStock::class)->apply($state->id);
+        }
+
         $state->setFlag('data.done');
         $state->stageState = [];
 
@@ -191,6 +199,7 @@ final class DbDataStage implements ImportStage
     private function plan(ImportState $state, PackageReader $reader): array
     {
         $groups = SelectedGroups::of($state);
+        $kept = KeptOnSite::tables($state, $this->registry); // never emptied, so never loaded either
         $byTable = [];
 
         foreach ($reader->entries() as $entry) {
@@ -200,7 +209,7 @@ final class DbDataStage implements ImportStage
 
             $table = (string) ($entry['attrs']['table'] ?? '');
 
-            if ($this->wanted($table, $groups)) {
+            if ($this->wanted($table, $groups) && ! in_array($table, $kept, true)) {
                 $byTable[$table][] = ['name' => (string) $entry['name'], 'rows' => (int) ($entry['rows'] ?? 0)];
             }
         }

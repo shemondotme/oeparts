@@ -10,6 +10,7 @@ use App\Services\Migration\Import\ImportManager;
 use App\Services\Migration\Import\ImportState;
 use App\Services\Migration\Import\ImportStateStore;
 use App\Services\Migration\Import\ImportStatus;
+use App\Services\Migration\Import\KeptOnSite;
 use App\Services\Migration\Import\TargetClass;
 use App\Services\Migration\Import\TargetFreshness;
 use App\Services\Migration\MigrationErrorCode;
@@ -246,9 +247,13 @@ final class AdminImportFlow
      *
      * @throws MigrationException not ready, a failed check, a missing acknowledgement, REPLACE not typed, a package or site that changed
      */
-    public function confirm(string $runId, array $acks, string $typed, array $groups): void
+    public function confirm(string $runId, array $acks, string $typed, array $groups, array $keep = [], bool $keepCatalogActivity = false): void
     {
-        $this->manager->confirm($runId, $acks, ['door' => 'admin', 'typed' => $typed, 'options' => ['groups' => $groups]]);
+        $this->manager->confirm($runId, $acks, ['door' => 'admin', 'typed' => $typed, 'options' => [
+            'groups' => $groups,
+            'keep' => KeptOnSite::resolve($keep, $this->registry)['groups'],
+            'keep_catalog_activity' => $keepCatalogActivity,
+        ]]);
     }
 
     /** Throw away a run that has not been confirmed (nothing on the site was touched by it). */
